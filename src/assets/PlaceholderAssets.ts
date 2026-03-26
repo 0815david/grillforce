@@ -309,7 +309,94 @@ export function createEnemyTextures(scene: Phaser.Scene): void {
 	registerTexture(scene, "enemy_kebab_drone", kebabDroneCanvas, FRAME_W, FRAME_H);
 }
 
-// ─── Projektil-Placeholder ────────────────────────────────────────────────────
+// ─── Parallax-Placeholder ─────────────────────────────────────────────────────
+
+/**
+ * Erzeugt Texturen für die 3 Parallax-Layer (Himmel, Wolken, Zaun).
+ * Farben basieren auf der Art-Direction-Palette aus GAME-DESIGN.md.
+ *
+ * Layer 0 — Himmel:       breites Einfarbig-Tile, scrollt am langsamsten (0.05)
+ * Layer 1 — Wolken:       lockere Wolkenformen, scrollt langsam (0.15)
+ * Layer 2 — Zaun/Büsche:  Vorstadt-Zaun + Buschsilhouetten, scrollt schneller (0.4)
+ */
+export function createParallaxTextures(scene: Phaser.Scene): void {
+	if (scene.textures.exists("bg_sky")) {
+		return;
+	}
+
+	// Layer 0: Himmel (Gradient-Simulation via 2 Bänder)
+	const skyCanvas = document.createElement("canvas");
+	skyCanvas.width = 4;
+	skyCanvas.height = 480;
+	const skyCtx = skyCanvas.getContext("2d");
+	if (skyCtx !== null) {
+		// Obere Hälfte heller Blau, untere etwas wärmer
+		skyCtx.fillStyle = "#6ba3d6";
+		skyCtx.fillRect(0, 0, 4, 280);
+		skyCtx.fillStyle = "#8bbce0";
+		skyCtx.fillRect(0, 280, 4, 200);
+	}
+	scene.textures.addCanvas("bg_sky", skyCanvas);
+
+	// Layer 1: Wolken (breites Tile mit lockeren Wolkenklecksen)
+	const cloudCanvas = document.createElement("canvas");
+	cloudCanvas.width = 256;
+	cloudCanvas.height = 80;
+	const cloudCtx = cloudCanvas.getContext("2d");
+	if (cloudCtx !== null) {
+		// transparent
+		cloudCtx.clearRect(0, 0, 256, 80);
+		// Wolke 1
+		cloudCtx.fillStyle = "rgba(255,255,255,0.85)";
+		cloudCtx.fillRect(10, 10, 60, 18);
+		cloudCtx.fillRect(20, 4, 40, 12);
+		cloudCtx.fillRect(15, 22, 50, 8);
+		// Wolke 2
+		cloudCtx.fillRect(110, 30, 80, 20);
+		cloudCtx.fillRect(120, 22, 55, 14);
+		cloudCtx.fillRect(115, 42, 65, 8);
+		// Wolke 3 (kleiner)
+		cloudCtx.fillStyle = "rgba(255,255,255,0.6)";
+		cloudCtx.fillRect(210, 8, 38, 14);
+		cloudCtx.fillRect(216, 4, 25, 10);
+	}
+	scene.textures.addCanvas("bg_clouds", cloudCanvas);
+
+	// Layer 2: Zaun + Buschsilhouetten (breites Tile, kachelt horizontal)
+	const fenceCanvas = document.createElement("canvas");
+	fenceCanvas.width = 128;
+	fenceCanvas.height = 64;
+	const fenceCtx = fenceCanvas.getContext("2d");
+	if (fenceCtx !== null) {
+		fenceCtx.clearRect(0, 0, 128, 64);
+
+		// Busch-Silhouetten (dunkelgrün)
+		fenceCtx.fillStyle = "#2d5a27";
+		fenceCtx.fillRect(0, 30, 30, 34);
+		fenceCtx.fillRect(5, 22, 20, 14);
+		fenceCtx.fillRect(60, 26, 40, 38);
+		fenceCtx.fillRect(65, 18, 28, 14);
+		fenceCtx.fillStyle = "#3a7a32";
+		fenceCtx.fillRect(10, 28, 15, 12);
+		fenceCtx.fillRect(70, 24, 20, 10);
+
+		// Holz-Zaun (BBQ-Braun aus Palette: #8B4513)
+		fenceCtx.fillStyle = "#8B4513";
+		// Querbalken oben
+		fenceCtx.fillRect(0, 36, 128, 4);
+		// Querbalken mitte
+		fenceCtx.fillRect(0, 48, 128, 3);
+		// Pfosten alle 16px
+		for (let x = 0; x < 128; x += 16) {
+			fenceCtx.fillStyle = "#7a3b10";
+			fenceCtx.fillRect(x, 32, 5, 32);
+			// Pfostenkopf (spitz)
+			fenceCtx.fillStyle = "#9b5523";
+			fenceCtx.fillRect(x + 1, 30, 3, 4);
+		}
+	}
+	scene.textures.addCanvas("bg_fence", fenceCanvas);
+}
 
 export function createProjectileTextures(scene: Phaser.Scene): void {
 	// Grillmeister-Projektil (Feuerzunge)

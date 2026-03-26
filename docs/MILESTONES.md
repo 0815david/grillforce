@@ -128,15 +128,15 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 3 — BBQ-Welt & Level-Design
-**Zieldauer:** ~6 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~6 Wochen | **Status:** `[~] In Bearbeitung`
 
 > Art ist der größte Solo-Bottleneck. Lieber 3 polierte Level als 6 halbgare.
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Art Direction & Farbpalette festlegen | M | `[ ]` | Lospec-Palette, max. 32 Farben, in `GAME-DESIGN.md` dokumentieren |
+| Art Direction & Farbpalette festlegen | M | `[x]` | Palette in GAME-DESIGN.md — Warm & grillig, Vorstadt-Garten, max. 32 Farben |
 | Tileset "Grillgarten" erstellen (16x16) | XL | `[ ]` | ~3 Wochen reine Pixel-Art-Arbeit |
-| Parallax-Scrolling Hintergrund (2–3 Layer) | M | `[ ]` | Sommerhimmel, Zaun, Büsche |
+| Parallax-Scrolling Hintergrund (2–3 Layer) | M | `[x]` | Himmel + Wolken + Zaun/Büsche via TileSprite, ParallaxBackground-Klasse |
 | Level 1: "Suburban BBQ" | XL | `[ ]` | Tutorial-Zone, flach, viele Grills |
 | Level 2: "Metzger-Festung" | XL | `[ ]` | Vertikal, Plattformen, Fleisch-Thema |
 | Level 3: "Die Großküche" | XL | `[ ]` | Industriell, Dampf, Konveyor-Belts |

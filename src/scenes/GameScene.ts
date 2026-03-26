@@ -1,9 +1,11 @@
 import {
 	createEnemyTextures,
+	createParallaxTextures,
 	createPlayerTextures,
 	createProjectileTextures,
 	createTileTextures,
 } from "@/assets/PlaceholderAssets";
+import { ParallaxBackground } from "@/background/ParallaxBackground";
 import { DEPTH, ENEMY_IDS, HERO_IDS, SCENE_KEYS } from "@/config/constants";
 import type { HeroId } from "@/config/constants";
 import { EntityManager } from "@/entities/EntityManager";
@@ -57,6 +59,7 @@ export class GameScene extends Phaser.Scene {
 	private keyW!: Phaser.Input.Keyboard.Key;
 	private keyS!: Phaser.Input.Keyboard.Key;
 	private staticGroup!: Phaser.Physics.Arcade.StaticGroup;
+	private parallaxBg!: ParallaxBackground;
 
 	// ─── ECS-Systeme ──────────────────────────────────────────────────────────
 	private em!: EntityManager;
@@ -107,10 +110,10 @@ export class GameScene extends Phaser.Scene {
 		createPlayerTextures(this);
 		createEnemyTextures(this);
 		createProjectileTextures(this);
+		createParallaxTextures(this);
 
-		// Hintergrund
-		this.add.rectangle(0, 0, levelW, levelH, 0x5588cc).setOrigin(0, 0).setDepth(DEPTH.BACKGROUND);
-		this.createClouds(levelW);
+		// Parallax-Hintergrund (ersetzt einfarbiges Rechteck)
+		this.parallaxBg = new ParallaxBackground(this, levelW, levelH);
 
 		// Tilemap
 		this.staticGroup = this.physics.add.staticGroup();
@@ -169,11 +172,10 @@ export class GameScene extends Phaser.Scene {
 			this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
 			this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
 			this.keyS = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
-			keyboard.on("keydown-ESC", () => {
-				this.scene.stop(SCENE_KEYS.UI);
-				this.scene.start(SCENE_KEYS.MENU);
-			});
 		}
+
+		// ESC → Zurück zum Menü (via scene.events damit der Listener mit der Szene stirbt)
+		this.input.keyboard?.on("keydown-ESC", this.goToMenu, this);
 
 		// Health-Events
 		this.events.on(HEALTH_EVENTS.DIED, ({ entityId }: { entityId: number }) => {
@@ -197,7 +199,9 @@ export class GameScene extends Phaser.Scene {
 
 		// Cleanup bei Shutdown
 		this.events.once("shutdown", () => {
+			this.input.keyboard?.off("keydown-ESC", this.goToMenu, this);
 			this.game.events.off(TOUCH_INPUT_EVENT);
+			this.parallaxBg.destroy();
 			this.em.clear();
 			this.enemySprites.clear();
 		});
@@ -239,6 +243,9 @@ export class GameScene extends Phaser.Scene {
 
 		// Spieler-Movement
 		this.player.update(mergedInput, delta);
+
+		// Parallax updaten
+		this.parallaxBg.update(this.cameras.main.scrollX);
 
 		// Schießen
 		if (mergedInput.shoot) {
@@ -351,6 +358,9 @@ export class GameScene extends Phaser.Scene {
 	// ─── Kollisions-Setup ─────────────────────────────────────────────────────
 
 	private setupCollisions(): void {
+		// Spieler ↔ Boden/Plattformen
+		this.physics.add.collider(this.player.sprite, this.staticGroup);
+
 		// Projektile ↔ Boden/Plattformen
 		for (const pool of this.weaponSystem.getAllPools().values()) {
 			this.physics.add.collider(pool.getGroup(), this.staticGroup, (projObj) => {
@@ -454,9 +464,13 @@ export class GameScene extends Phaser.Scene {
 		this.cameras.main.flash(500, 200, 0, 0);
 
 		this.time.delayedCall(1500, () => {
-			this.scene.stop(SCENE_KEYS.UI);
-			this.scene.start(SCENE_KEYS.MENU);
+			this.goToMenu();
 		});
+	}
+
+	private goToMenu(): void {
+		this.scene.stop(SCENE_KEYS.UI);
+		this.scene.start(SCENE_KEYS.MENU);
 	}
 
 	// ─── Level-Builder ────────────────────────────────────────────────────────
@@ -505,25 +519,5 @@ export class GameScene extends Phaser.Scene {
 		tile.setOrigin(0, 0);
 		tile.setDepth(DEPTH.TILES);
 		tile.refreshBody();
-	}
-
-	private createClouds(levelW: number): void {
-		const cloudPositions = [
-			{ x: 80, y: 40 },
-			{ x: 250, y: 30 },
-			{ x: 480, y: 50 },
-			{ x: 700, y: 35 },
-			{ x: 950, y: 45 },
-			{ x: 1150, y: 28 },
-		];
-
-		for (const pos of cloudPositions) {
-			this.add
-				.rectangle(pos.x, pos.y, 48, 16, 0xffffff, 200)
-				.setOrigin(0, 0)
-				.setDepth(DEPTH.BACKGROUND + 1)
-				.setScrollFactor(0.3);
-		}
-		void levelW;
 	}
 }
