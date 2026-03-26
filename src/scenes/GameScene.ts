@@ -24,7 +24,13 @@ export class GameScene extends Phaser.Scene {
 	private staticGroup!: Phaser.Physics.Arcade.StaticGroup;
 
 	// Letzter Touch-Input — wird von UIScene via game.events befüllt
-	private touchInput: PlayerInput = { left: false, right: false, jump: false, duck: false };
+	private touchInput: PlayerInput = {
+		left: false,
+		right: false,
+		jump: false,
+		duck: false,
+		shoot: false,
+	};
 
 	constructor() {
 		super({ key: SCENE_KEYS.GAME });
@@ -115,6 +121,7 @@ export class GameScene extends Phaser.Scene {
 				right: this.touchInput.right || kbRight,
 				jump: this.touchInput.jump || kbJump,
 				duck: this.touchInput.duck || kbDuck,
+				shoot: this.touchInput.shoot,
 			},
 			delta,
 		);

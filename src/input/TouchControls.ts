@@ -6,20 +6,21 @@ export interface PlayerInput {
 	right: boolean;
 	jump: boolean;
 	duck: boolean;
+	shoot: boolean;
 }
 
 /** Global event key — UIScene publiziert, GameScene konsumiert */
 export const TOUCH_INPUT_EVENT = "touch:input" as const;
 
-const BTN_RADIUS = 36;
+const BTN_RADIUS = 44;
 const BTN_ALPHA_IDLE = 0.5;
-const BTN_ALPHA_DOWN = 0.85;
-const JOYSTICK_RADIUS = 56;
-const JOYSTICK_BASE_ALPHA = 0.4;
+const BTN_ALPHA_DOWN = 0.9;
+const JOYSTICK_RADIUS = 64;
+const JOYSTICK_BASE_ALPHA = 0.35;
 const JOYSTICK_THUMB_ALPHA = 0.75;
-const MARGIN = 24;
+const MARGIN = 20;
 
-// VirtualJoystick.createCursorKeys() gibt nur {up,down,left,right} zurück —
+// VirtualJoystick.createCursorKeys() gibt {up,down,left,right} zurück —
 // kein space/shift wie Phaser.Types.Input.Keyboard.CursorKeys.
 interface JoystickCursorKeys {
 	up: Phaser.Input.Keyboard.Key;
@@ -38,7 +39,11 @@ export function isTouchDevice(): boolean {
 }
 
 /**
- * TouchControls — Virtual Joystick + Action-Buttons für Mobile.
+ * TouchControls — Virtual Joystick (4-Richtungen) + SHOOT-Button für Mobile.
+ *
+ * Layout:
+ *   Links unten:  Joystick — links/rechts = Bewegung, oben = Sprung, unten = Ducken
+ *   Rechts unten: SHOOT-Button (für M2 vorbereitet)
  *
  * Sitzt in der UIScene (keine Kamera, kein Scroll) — Positionen stimmen immer.
  * Publiziert den Input-State via game.events (globaler EventBus) als TOUCH_INPUT_EVENT.
@@ -51,8 +56,7 @@ export class TouchControls {
 	private readonly joystickCursors: JoystickCursorKeys;
 	private readonly scene: Phaser.Scene;
 
-	private jumpDown = false;
-	private duckDown = false;
+	private shootDown = false;
 
 	public readonly active: boolean;
 
@@ -62,7 +66,7 @@ export class TouchControls {
 
 		const { width, height } = scene.scale;
 
-		// Joystick — links unten
+		// ── Joystick — links unten ──────────────────────────────────────────────
 		const joyX = MARGIN + JOYSTICK_RADIUS;
 		const joyY = height - MARGIN - JOYSTICK_RADIUS;
 
@@ -73,7 +77,7 @@ export class TouchControls {
 			.setVisible(this.active);
 
 		const thumb = scene.add
-			.circle(joyX, joyY, JOYSTICK_RADIUS * 0.5, 0xffa500, JOYSTICK_THUMB_ALPHA)
+			.circle(joyX, joyY, JOYSTICK_RADIUS * 0.45, 0xff8800, JOYSTICK_THUMB_ALPHA)
 			.setScrollFactor(0)
 			.setDepth(201)
 			.setVisible(this.active);
@@ -84,24 +88,24 @@ export class TouchControls {
 			radius: JOYSTICK_RADIUS,
 			base,
 			thumb,
-			dir: "left&right",
+			dir: "4dir", // oben/unten/links/rechts
 			fixed: true,
 			enable: this.active,
 		});
 
 		this.joystickCursors = this.joystick.createCursorKeys() as unknown as JoystickCursorKeys;
 
-		// Buttons — rechts unten
-		const btnJumpX = width - MARGIN - BTN_RADIUS;
-		const btnJumpY = height - MARGIN - BTN_RADIUS * 2 - MARGIN * 0.5;
-		const btnDuckX = width - MARGIN - BTN_RADIUS;
-		const btnDuckY = height - MARGIN - BTN_RADIUS;
+		// Richtungspfeile als visuelle Hilfe
+		if (this.active) {
+			this.drawDpadHints(scene, joyX, joyY, JOYSTICK_RADIUS);
+		}
 
-		this.makeButton(scene, btnJumpX, btnJumpY, "JUMP", 0x44aaff, (down) => {
-			this.jumpDown = down;
-		});
-		this.makeButton(scene, btnDuckX, btnDuckY, "DUCK", 0xffaa00, (down) => {
-			this.duckDown = down;
+		// ── SHOOT-Button — rechts unten ─────────────────────────────────────────
+		const shootX = width - MARGIN - BTN_RADIUS;
+		const shootY = height - MARGIN - BTN_RADIUS;
+
+		this.makeButton(scene, shootX, shootY, "SHOOT", 0xff3333, (down) => {
+			this.shootDown = down;
 		});
 
 		// Jeden Frame den Input-State publizieren
@@ -113,8 +117,9 @@ export class TouchControls {
 		return {
 			left: this.joystickCursors.left?.isDown ?? false,
 			right: this.joystickCursors.right?.isDown ?? false,
-			jump: this.jumpDown,
-			duck: this.duckDown,
+			jump: this.joystickCursors.up?.isDown ?? false,
+			duck: this.joystickCursors.down?.isDown ?? false,
+			shoot: this.shootDown,
 		};
 	}
 
@@ -127,6 +132,35 @@ export class TouchControls {
 
 	private publishInput(): void {
 		this.scene.game.events.emit(TOUCH_INPUT_EVENT, this.getInput());
+	}
+
+	/** Kleine Dreieck-Pfeile um den Joystick als Orientierungshilfe */
+	private drawDpadHints(scene: Phaser.Scene, cx: number, cy: number, r: number): void {
+		const dist = r * 0.72;
+		const size = 8;
+		const alpha = 0.35;
+		const color = 0xffffff;
+
+		// Oben — Sprung
+		scene.add
+			.triangle(cx, cy - dist, 0, size, size, -size, -size, -size, color, alpha)
+			.setScrollFactor(0)
+			.setDepth(202);
+		// Unten — Ducken
+		scene.add
+			.triangle(cx, cy + dist, 0, -size, size, size, -size, size, color, alpha)
+			.setScrollFactor(0)
+			.setDepth(202);
+		// Links
+		scene.add
+			.triangle(cx - dist, cy, size, -size, size, size, -size, 0, color, alpha)
+			.setScrollFactor(0)
+			.setDepth(202);
+		// Rechts
+		scene.add
+			.triangle(cx + dist, cy, -size, -size, -size, size, size, 0, color, alpha)
+			.setScrollFactor(0)
+			.setDepth(202);
 	}
 
 	private makeButton(
@@ -149,7 +183,7 @@ export class TouchControls {
 
 		scene.add
 			.text(x, y, label, {
-				fontSize: "11px",
+				fontSize: "12px",
 				color: "#ffffff",
 				fontFamily: "monospace",
 				fontStyle: "bold",
