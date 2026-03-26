@@ -1,0 +1,33 @@
+import { BootScene } from "@/scenes/BootScene";
+import { GameScene } from "@/scenes/GameScene";
+import { MenuScene } from "@/scenes/MenuScene";
+import { PreloadScene } from "@/scenes/PreloadScene";
+import { UIScene } from "@/scenes/UIScene";
+import Phaser from "phaser";
+
+export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
+	type: Phaser.AUTO,
+	width: 854,
+	height: 480,
+	backgroundColor: "#0a0500",
+	physics: {
+		default: "arcade",
+		arcade: {
+			gravity: { x: 0, y: 800 },
+			debug: import.meta.env.DEV,
+		},
+	},
+	scale: {
+		mode: Phaser.Scale.FIT,
+		autoCenter: Phaser.Scale.CENTER_BOTH,
+	},
+	scene: [BootScene, PreloadScene, MenuScene, GameScene, UIScene],
+	render: {
+		pixelArt: true,
+		antialias: false,
+		antialiasGL: false,
+	},
+	input: {
+		activePointers: 3,
+	},
+};

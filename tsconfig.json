@@ -1,0 +1,43 @@
+{
+	"compilerOptions": {
+		// Target & Module
+		"target": "ES2020",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"lib": ["ES2020", "DOM", "DOM.Iterable"],
+		"types": ["vite/client"],
+		"useDefineForClassFields": true,
+
+		// Strict Mode — alles an, keine Ausnahmen
+		"strict": true,
+		"noImplicitAny": true,
+		"strictNullChecks": true,
+		"strictFunctionTypes": true,
+		"strictBindCallApply": true,
+		"strictPropertyInitialization": true,
+		"noImplicitThis": true,
+		"alwaysStrict": true,
+
+		// Zusätzliche Härte
+		"noUncheckedIndexedAccess": true,
+		"noImplicitReturns": true,
+		"noFallthroughCasesInSwitch": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"exactOptionalPropertyTypes": true,
+		"forceConsistentCasingInFileNames": true,
+
+		// Ausgabe
+		"skipLibCheck": true,
+		"noEmit": true,
+		"isolatedModules": true,
+
+		// Pfad-Aliases
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["src/*"]
+		}
+	},
+	"include": ["src/**/*.ts"],
+	"exclude": ["node_modules", "dist", "android"]
+}

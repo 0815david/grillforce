@@ -1,0 +1,327 @@
+# GrillForce — Meilensteinplan & Projektfortschritt
+
+Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capacitor) und im Web.
+
+**Tech-Stack:** Phaser 3 + TypeScript + Vite + Capacitor  
+**Team:** Solo-Entwickler  
+**Art-Style:** Pixel Art 16x16  
+**Monetarisierung:** itch.io "Pay what you want" + Google Play (kostenlos oder 1-3€)
+
+---
+
+## Einstiegspunkt für neue Sessions
+
+> **Hier starten.** Den ersten `[ ]`-Task im niedrigsten offenen Meilenstein suchen — das ist die nächste Aktion.
+
+| Meilenstein | Status | Nächster Task |
+|-------------|--------|---------------|
+| Planungsphase (alle Docs) | `[x]` Abgeschlossen | — |
+| **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
+| **M1 Fundament & Prototyp** | `[ ]` **← HIER** | Szenen-Setup `GameScene`, `UIScene`, `MenuScene` |
+| M2–M10 | `[ ]` Offen | — |
+
+**Abgeschlossene Docs:**
+- `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
+- `[x]` ARCHITECTURE.md — Verzeichnisstruktur, Szenen, ECS, EventBus
+- `[x]` TECH-STACK.md — Technologien, pnpm, kein Monorepo
+- `[x]` GAME-DESIGN.md — GDD: Helden, Gegner, Bosse, Mechaniken, Art Direction
+- `[x]` SAVE-STATE.md — TypeScript-Schema, SaveManager-API, Migration
+- `[x]` AUDIO-GUIDE.md — 35 SFX, 7 Tracks, Quellen, Lizenzen
+- `[x]` STORY.md — Narrative, Cutscenes, Boss-Dialoge, Death-Sprüche
+- `[x]` EASTER-EGGS.md — Secrets, Retcon-Map, geheime Achievements
+
+---
+
+## Status-Tracking-Protokoll
+
+Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
+
+1. Erledigten Task in dieser Datei auf `[x]` setzen
+2. Aktiven Task auf `[~]` setzen (max. einer gleichzeitig)
+3. Meilenstein-Header auf `[~] In Bearbeitung` setzen sobald erster Task startet
+4. Meilenstein-Header auf `[x] Abgeschlossen` setzen wenn alle Tasks `[x]` sind
+5. "Einstiegspunkt"-Tabelle oben aktualisieren
+6. `AGENTS.md` → "Wo sind wir gerade"-Tabelle aktualisieren
+
+---
+
+## Legende
+
+| Symbol | Bedeutung |
+|--------|-----------|
+| `[ ]` | Offen |
+| `[~]` | In Bearbeitung |
+| `[x]` | Abgeschlossen |
+| `[!]` | Blockiert / Problem |
+
+## Aufwands-Sizing (T-Shirt)
+
+| Größe | Aufwand |
+|-------|---------|
+| XS | < 1h |
+| S | 1–3h |
+| M | 3–8h (halber Tag) |
+| L | 1–2 Tage |
+| XL | 3–5 Tage |
+
+> **Kapazität:** ~20h/Woche als Nebenprojekt. Alle Zeitangaben basieren darauf.
+
+---
+
+## Meilenstein 0 — Projekt-Scaffold
+**Zieldauer:** ~1 Woche | **Status:** `[x] Abgeschlossen`
+
+> Alles was man braucht bevor das erste `console.log("Hello Grill")` erscheint.
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| `package.json` mit allen Dependencies anlegen | S | `[x]` | Phaser 3, TS, Vite, Capacitor |
+| `vite.config.ts` konfigurieren | S | `[x]` | Dev-Server, Build-Output `/dist` |
+| `tsconfig.json` (strict mode) | S | `[x]` | Strict ist Pflicht |
+| Biome (Lint + Format) statt ESLint/Prettier | S | `[x]` | Entscheidung: Biome wegen Performance & Einfachheit |
+| `src/`-Grundstruktur anlegen | S | `[x]` | Siehe `ARCHITECTURE.md` |
+| Phaser 3 Hello-World im Browser | S | `[x]` | Schwarzer Canvas, weißes Quadrat = Sieg ✓ |
+| Git-Repo initialisieren & erster Commit | XS | `[x]` | |
+| GitHub Actions: Lint + Vite-Build bei PR | M | `[x]` | `ci.yml` + `android.yml` |
+
+**Abgeschlossen wenn:** `pnpm dev` öffnet einen Browser mit Phaser-Canvas. CI ist grün. ✓
+
+---
+
+## Meilenstein 1 — Fundament & Prototyp
+**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Szenen-Setup: `GameScene`, `UIScene`, `MenuScene` | M | `[ ]` | Parallel laufen, nie ineinander schreiben |
+| Spieler-Sprite laden & animieren (Placeholder) | M | `[ ]` | 16x16, Idle + Run + Jump |
+| Spieler-Movement: Laufen, Springen, Ducken | M | `[ ]` | Keyboard-Input, Arcade-Physics |
+| Einfache Testmap mit Tiled (Tilemap) | M | `[ ]` | 1 Room, Platforms, Collision |
+| Kamera folgt Spieler (Bounds) | S | `[ ]` | |
+| Save-State-Abstraktion implementieren | M | `[ ]` | `localStorage` + `@capacitor/preferences` hinter einer API |
+| Achievement-System Grundgerüst | M | `[ ]` | Datenstruktur + unlock() im SaveState |
+| Capacitor-Integration für Android | L | `[ ]` | `npx cap init`, Android-Studio-Test |
+| CI/CD: Web-Build Artifact + Android APK-Build | L | `[ ]` | GitHub Actions, Keystore als Secret |
+
+**Abgeschlossen wenn:** Spieler bewegt sich durch Testlevel im Browser und auf Android-Emulator. SaveState schreibt und liest korrekt.
+
+---
+
+## Meilenstein 2 — Core Game Loop & erster GrillHeld
+**Zieldauer:** ~5 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| ECS-Basis (Entity-Component-System) | L | `[ ]` | Lightweight, kein externes Framework — selbst bauen |
+| Charakter-System (Component-basiert, austauschbar) | L | `[ ]` | `HeroComponent`, `WeaponComponent`, `StatsComponent` |
+| Held "Der Grillmeister" (Zange + Feuerball) | M | `[ ]` | Erster spielbarer Held mit 2 Angriffen |
+| Schuss-/Angriffssystem (Projektile, Hitboxen) | L | `[ ]` | Object-Pooling für Projektile |
+| Gegner-Basis-KI (Patrouille → Aggro → Angriff) | L | `[ ]` | State-Machine: Idle → Chase → Attack |
+| Health-System (Spieler & Gegner) | M | `[ ]` | HP, Invincibility-Frames, Death-Event |
+| Physik: Platforms, Gravitation, One-Way-Platforms | M | `[ ]` | Phaser Arcade Physics |
+| Respawn-System & Heldenwechsel bei Tod | M | `[ ]` | Core-Feature: zufälliger Held spawnt |
+| 2 Gegnertypen spielbar | M | `[ ]` | Würstchen-Zombie, Fleisch-Golem (Placeholder-Art) |
+
+**Abgeschlossen wenn:** Spielbarer Loop — Held rennt, schießt, stirbt, neuer Held spawnt. 2 Gegnertypen töten und sterben.
+
+---
+
+## Meilenstein 3 — BBQ-Welt & Level-Design
+**Zieldauer:** ~6 Wochen | **Status:** `[ ] Offen`
+
+> Art ist der größte Solo-Bottleneck. Lieber 3 polierte Level als 6 halbgare.
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Art Direction & Farbpalette festlegen | M | `[ ]` | Lospec-Palette, max. 32 Farben, in `GAME-DESIGN.md` dokumentieren |
+| Tileset "Grillgarten" erstellen (16x16) | XL | `[ ]` | ~3 Wochen reine Pixel-Art-Arbeit |
+| Parallax-Scrolling Hintergrund (2–3 Layer) | M | `[ ]` | Sommerhimmel, Zaun, Büsche |
+| Level 1: "Suburban BBQ" | XL | `[ ]` | Tutorial-Zone, flach, viele Grills |
+| Level 2: "Metzger-Festung" | XL | `[ ]` | Vertikal, Plattformen, Fleisch-Thema |
+| Level 3: "Die Großküche" | XL | `[ ]` | Industriell, Dampf, Konveyor-Belts |
+| Checkpoints (Grillstation als Speicherpunkt) | M | `[ ]` | Visuell deutlich, speichert in SaveState |
+| Level-Abschluss-Logik & Übergangs-Screen | M | `[ ]` | Score-Berechnung, BBQ-Rating anzeigen |
+| Zwischen-Screen / Mini-Cutscene | M | `[ ]` | Textbox + Charakter-Portrait reicht |
+
+**Abgeschlossen wenn:** 3 vollständige, spielbare Level mit Atmosphäre und funktionierender Abschluss-Logik.
+
+---
+
+## Meilenstein 4 — Helden-Roster & Freischalt-System
+**Zieldauer:** ~4 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) | L | `[ ]` | AoE-Stil, Utility |
+| Held "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) | L | `[ ]` | Tank-Stil, Nahkampf |
+| Held "BBQ-Baronin" (Rotisserie-Lanze + Dreh-Angriff) | L | `[ ]` | Beweglich, Spin-Attack |
+| Freischalten durch Level-Abschluss (SaveState) | M | `[ ]` | Achievement triggert Held-Unlock |
+| Held-Auswahl-Screen (Lobby/Menu) | M | `[ ]` | locked/unlocked anzeigen, Helden-Info |
+| Helden-Statistiken im SaveState tracken | M | `[ ]` | Kills, Deaths, Spielzeit je Held |
+
+**Abgeschlossen wenn:** 4 spielbare Helden mit eigenem Feeling. Freischalten funktioniert sauber über SaveState.
+
+---
+
+## Meilenstein 5 — Gegner-Zoo & Bosse
+**Zieldauer:** ~5 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Gegnertyp: Würstchen-Zombie (Nahkampf) | M | `[ ]` | Basis aus M2 — Art + Feinschliff |
+| Gegnertyp: Steak-Golem (Tank, Schildblock) | M | `[ ]` | Langsam, blockiert Projektile frontal |
+| Gegnertyp: Chicken-Bomber (Kamikaze) | M | `[ ]` | Rennt auf Spieler zu, explodiert |
+| Gegnertyp: Grillmeister-Rival (Fernkampf, weicht aus) | M | `[ ]` | Schießt zurück, duckt sich |
+| Gegnertyp: Kebab-Drohne (fliegend) | M | `[ ]` | Aerial, andere Hitbox, nervt |
+| Boss Zone 1: "Der Nachbar" | XL | `[ ]` | Phase 1: Gartenschlauch, Phase 2: Rasenmäher |
+| Boss Zone 2: "The Butcher King" | XL | `[ ]` | Fleischaxt, Schockwellen, Meat-Minions |
+| Boss Zone 3: "Mega-Smoker 3000" | XL | `[ ]` | Mechano-Grill, 3 Phasen, Finale |
+| Destructible Environment (Gasflaschen, Grills) | L | `[ ]` | Physics-Events, Explosions-Chain-Reaction |
+| Explosive Objekte (Gasflaschen, Feuerlöscher) | M | `[ ]` | Triggern durch Projektil-Treffer |
+
+**Abgeschlossen wenn:** Kompletter Spielzyklus durchspielbar. Alle 3 Bosse besiegbar.
+
+---
+
+## Meilenstein 6 — Touch-Controls & Mobile-UX
+**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Virtual Joystick (Links: Bewegung) | M | `[ ]` | `phaser3-rex-plugins` VirtualJoystick |
+| Action-Buttons (Rechts: Springen, Schießen, Spezial) | M | `[ ]` | Transparent, Touch-Target min. 44px |
+| Landscape-Only Lock Android | S | `[ ]` | `capacitor.config.ts` + AndroidManifest |
+| Responsive Canvas-Scaling | M | `[ ]` | Phaser `ScaleManager`, Letterbox-Modus |
+| Haptic Feedback bei Treffern/Explosionen | S | `[ ]` | `@capacitor/haptics` |
+| Pause-Menü (In-Game) | M | `[ ]` | Sound-Toggle, Controls-Hint, Quit |
+| Settings-Screen (Sound, Music-Volume) | M | `[ ]` | Persistiert in SaveState |
+| Performance-Profiling Android | L | `[ ]` | Texture Atlases, Audio-Sprites, Draw-Call-Audit |
+
+**Abgeschlossen wenn:** 60fps auf Android-Mittelklasse-Gerät. Touch-Controls fühlen sich snappy an.
+
+---
+
+## Meilenstein 7 — Audio & Game Juice
+**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+
+> Juice macht den Unterschied zwischen "spielbar" und "süchtig machend".
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| SFX: Grill-Zischen, Schüsse, Treffer, Explosionen | L | `[ ]` | freesound.org (CC0), itch.io Audio-Packs |
+| SFX: Sprung, Landung, UI-Klicks, Held-Tod | M | `[ ]` | |
+| Musik: BBQ-Rock Track 1 (Suburban Zone) | L | `[ ]` | LMMS / GarageBand, oder freie Lizenz |
+| Musik: BBQ-Rock Track 2 (Butcher Zone) | L | `[ ]` | Düsterer, härtere Gitarren |
+| Musik: BBQ-Rock Track 3 (Boss-Fight) | L | `[ ]` | Intensiv, schnell, adrenalin |
+| Screen-Shake bei Explosionen & schweren Treffern | S | `[ ]` | `this.cameras.main.shake()` |
+| Partikel-Effekte (Feuer, Rauch, BBQ-Saft-Blut) | M | `[ ]` | Phaser Particles |
+| Hit-Stop-Frames (1–3 Frames Freeze bei Treffer) | S | `[ ]` | Kurzes `scene.pause()` → `scene.resume()` |
+| Death-Animations mit Grilleffekt | M | `[ ]` | Sprite-Animation + Partikel-Layer |
+| Audio-Sprites bündeln (Mobile-Performance) | S | `[ ]` | Alle SFX in einem File |
+
+**Abgeschlossen wenn:** Das Spiel fühlt sich saftig an. Niemand spielt nur eine Runde.
+
+---
+
+## Meilenstein 8 — Achievements & BBQ-Rating-System
+**Zieldauer:** ~2 Wochen | **Status:** `[ ] Offen`
+
+> Das Grundgerüst wurde in M1 angelegt — hier wird es finalisiert und poliert.
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Achievement-UI: Toast-Notification in UIScene | M | `[ ]` | Erscheint unaufdringlich oben rechts, Auto-Dismiss |
+| BBQ-Rating nach Level: Rare / Medium / Well Done | M | `[ ]` | Basiert auf Zeit, Tode, Collectibles |
+| 15+ Achievements implementieren | L | `[ ]` | Vollständige Liste in `GAME-DESIGN.md` |
+| Achievement-Übersichts-Screen | M | `[ ]` | Im Hauptmenü, locked/unlocked mit Icons |
+| Globale Stats-Screen (Kills, Tode, Spielzeit) | M | `[ ]` | Spaßige Endlos-Statistiken |
+
+**Abgeschlossen wenn:** Alle Achievements triggern korrekt, BBQ-Rating erscheint nach jedem Level.
+
+---
+
+## Meilenstein 9 — Koop & Online-Features *(optional)*
+**Zieldauer:** ~4 Wochen | **Status:** `[ ] Offen`
+
+> Nur angehen wenn M1–M8 poliert und released sind. Hier kommt das erste Backend rein.
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Lokaler Koop: 2 Spieler, Shared Screen (Web) | XL | `[ ]` | Zweiter Input-Handler, geteilter Hero-Pool |
+| Supabase-Projekt anlegen (Free Tier) | S | `[ ]` | BaaS, kein eigener Server nötig |
+| Online-Highscore (Supabase Postgres + RLS) | L | `[ ]` | Anonymer Score-Submit mit Nickname |
+| Highscore-Screen im Hauptmenü | M | `[ ]` | Top 10 Global, eigener Rank |
+
+---
+
+## Meilenstein 10 — Release & Store
+**Zieldauer:** ~2 Wochen | **Status:** `[ ] Offen`
+
+| Task | Aufwand | Status | Notizen |
+|------|---------|--------|---------|
+| Google Play: App-Signierung & Keystore | M | `[ ]` | Keystore sicher aufbewahren — kein Backup = Game Over |
+| Google Play: Store-Listing (Screenshots, Beschreibung) | M | `[ ]` | |
+| Google Play: Content-Rating via IARC | S | `[ ]` | Für Gewalt/Humor-Content Pflicht |
+| Datenschutz-Erklärung (Google Play Pflicht) | S | `[ ]` | Auch ohne Backend nötig |
+| itch.io: Store-Page, "Pay what you want" | M | `[ ]` | Screenshots, GIFs, Web-Build einbetten |
+| Trailer-Video (30–60 Sek.) | L | `[ ]` | OBS + CapCut reicht |
+| Closed Beta (10 Personen, Google Play Beta) | M | `[ ]` | |
+| Bugfix-Sprint nach Beta-Feedback | L | `[ ]` | |
+| Launch & Post-Launch Devlog | M | `[ ]` | itch.io Devlog, optional Discord |
+
+**Abgeschlossen wenn:** Spiel ist öffentlich spielbar auf itch.io und Google Play.
+
+---
+
+## Gesamtfortschritt
+
+| # | Meilenstein | Dauer | Prio | Status |
+|---|-------------|-------|------|--------|
+| 0 | Projekt-Scaffold | 1 Wo. | Kritisch | `[x]` |
+| 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[ ]` |
+| 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[ ]` |
+| 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[ ]` |
+| 4 | Helden-Roster | 4 Wo. | Hoch | `[ ]` |
+| 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[ ]` |
+| 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[ ]` |
+| 7 | Audio & Juice | 3 Wo. | Mittel | `[ ]` |
+| 8 | Achievements & Rating | 2 Wo. | Mittel | `[ ]` |
+| 9 | Koop & Online *(opt.)* | 4 Wo. | Niedrig | `[ ]` |
+| 10 | Release | 2 Wo. | Kritisch | `[ ]` |
+| | **Gesamt (ohne M9)** | **~34 Wo.** | | |
+
+> **Realitäts-Check Solo:** 34 Wochen × 20h = ~680h. Machbar — wenn der Scope nicht creept.
+
+---
+
+## Risiken & Mitigation
+
+| Risiko | Impact | Wahrsch. | Mitigation |
+|--------|--------|----------|------------|
+| Art-Bottleneck (Code + Pixel = Solo) | Hoch | Hoch | CC0-Placeholder-Assets früh nutzen, Art erst in M3 polieren |
+| Scope Creep | Hoch | Hoch | MVP = M0–M2. Alles andere in M9+ verschieben, nicht früher anfassen |
+| Capacitor Android-Build bricht bei Updates | Mittel | Mittel | Capacitor-Version einfrieren, nur bei Bedarf updaten |
+| Audio-Lizenzprobleme | Mittel | Niedrig | Nur CC0-Assets. Asset-Quellen in `GAME-DESIGN.md` dokumentieren |
+| Mobile-Performance | Mittel | Mittel | Texture Atlases von Anfang an. Nie raw PNGs in Production |
+| Motivation-Einbruch (Solo-Projekt) | Hoch | Mittel | Öffentlich auf itch.io zeigen ab M2 — Community-Feedback motiviert |
+
+---
+
+## Entscheidungslog
+
+| Datum | Entscheidung | Begründung |
+|-------|-------------|------------|
+| 2026-03-26 | Tech-Stack: Phaser 3 + TypeScript + Vite + Capacitor | Eine Codebase für Web + Android |
+| 2026-03-26 | Entity-Component-System von Anfang an | Sauberer Helden-Wechsel-Mechanismus |
+| 2026-03-26 | Szenen-Trennung: GameScene / UIScene / MenuScene | Parallele Phaser-Szenen für saubere UI-Trennung |
+| 2026-03-26 | Save-State: localStorage (Web) + Capacitor Preferences (Android) | Gleiche API, zwei Backends — kein Server |
+| 2026-03-26 | Asset-Pipeline: Sprite-Sheets mit Tiled, 16x16 Tiles | Früh festgelegt, spart spätere Schmerzen |
+| 2026-03-26 | Kein Backend bis M9 | Alles im Browser/Device gespeichert, zero Server-Overhead |
+| 2026-03-26 | Backend optional in M9 via Supabase | BaaS, Free Tier, PostgreSQL, minimal Aufwand |
+| 2026-03-26 | Monetarisierung: itch.io "Pay what you want" | Unkompliziert, legal, keine IAP-Komplexität |
+| 2026-03-26 | Achievement-System von M1 an strukturiert | SaveState-Schema von Anfang an sauber designt |
+| 2026-03-26 | Art-Style: Pixel Art 16x16 | Machbar solo, passt zu BroForce-Ästhetik |
+| 2026-03-26 | T-Shirt Sizing für Aufwandsschätzung | Realistisch für Solo, keine Pseudo-Präzision |
+| 2026-03-26 | Paketmanager: pnpm statt npm | Phantom-Dependency-Schutz, schneller, weniger Disk-Space |
+| 2026-03-26 | Kein Monorepo / kein Nx | Eine App, Solo-Dev, kein Backend-Package — Nx wäre reiner Overhead |
+| 2026-03-26 | Linter/Formatter: Biome statt ESLint+Prettier | Schneller, eine Config, weniger Abhängigkeiten |
