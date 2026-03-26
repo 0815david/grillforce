@@ -8,23 +8,17 @@ export interface PlayerInput {
 	duck: boolean;
 }
 
-const BTN_RADIUS = 30;
+/** Global event key — UIScene publiziert, GameScene konsumiert */
+export const TOUCH_INPUT_EVENT = "touch:input" as const;
+
+const BTN_RADIUS = 36;
 const BTN_ALPHA_IDLE = 0.5;
 const BTN_ALPHA_DOWN = 0.85;
-const JOYSTICK_RADIUS = 50;
+const JOYSTICK_RADIUS = 56;
 const JOYSTICK_BASE_ALPHA = 0.4;
-const JOYSTICK_THUMB_ALPHA = 0.7;
-const MARGIN = 20;
+const JOYSTICK_THUMB_ALPHA = 0.75;
+const MARGIN = 24;
 
-/**
- * TouchControls — Virtual Joystick + Action-Buttons für Mobile.
- *
- * Erzeugt alle UI-Elemente im übergebenen Scene-Kontext (UIScene oder GameScene).
- * Gibt via getInput() einen einheitlichen PlayerInput zurück — identisch zum
- * Keyboard-Input in GameScene, sodass Player.update() nichts davon weiß.
- *
- * Nur sichtbar wenn das Gerät Touch unterstützt (isMobile()).
- */
 // VirtualJoystick.createCursorKeys() gibt nur {up,down,left,right} zurück —
 // kein space/shift wie Phaser.Types.Input.Keyboard.CursorKeys.
 interface JoystickCursorKeys {
@@ -34,35 +28,55 @@ interface JoystickCursorKeys {
 	right: Phaser.Input.Keyboard.Key;
 }
 
+/**
+ * Zuverlässige Touch-Erkennung — device.input.touch ist in Capacitor-WebViews
+ * oft false. navigator.maxTouchPoints ist der W3C-Standard und funktioniert
+ * in Android-WebView korrekt.
+ */
+export function isTouchDevice(): boolean {
+	return navigator.maxTouchPoints > 0;
+}
+
+/**
+ * TouchControls — Virtual Joystick + Action-Buttons für Mobile.
+ *
+ * Sitzt in der UIScene (keine Kamera, kein Scroll) — Positionen stimmen immer.
+ * Publiziert den Input-State via game.events (globaler EventBus) als TOUCH_INPUT_EVENT.
+ * GameScene konsumiert den Event und merged ihn mit Keyboard-Input.
+ *
+ * Auf Desktop (maxTouchPoints === 0) werden keine Controls erzeugt.
+ */
 export class TouchControls {
 	private readonly joystick: VirtualJoyStick;
 	private readonly joystickCursors: JoystickCursorKeys;
+	private readonly scene: Phaser.Scene;
 
 	private jumpDown = false;
 	private duckDown = false;
 
-	private readonly visible: boolean;
+	public readonly active: boolean;
 
 	public constructor(scene: Phaser.Scene) {
-		this.visible = scene.sys.game.device.input.touch;
+		this.scene = scene;
+		this.active = isTouchDevice();
 
 		const { width, height } = scene.scale;
 
 		// Joystick — links unten
-		const joyX = MARGIN + JOYSTICK_RADIUS + BTN_RADIUS;
-		const joyY = height - MARGIN - JOYSTICK_RADIUS - BTN_RADIUS;
+		const joyX = MARGIN + JOYSTICK_RADIUS;
+		const joyY = height - MARGIN - JOYSTICK_RADIUS;
 
 		const base = scene.add
 			.circle(joyX, joyY, JOYSTICK_RADIUS, 0xffffff, JOYSTICK_BASE_ALPHA)
 			.setScrollFactor(0)
 			.setDepth(200)
-			.setVisible(this.visible);
+			.setVisible(this.active);
 
 		const thumb = scene.add
 			.circle(joyX, joyY, JOYSTICK_RADIUS * 0.5, 0xffa500, JOYSTICK_THUMB_ALPHA)
 			.setScrollFactor(0)
 			.setDepth(201)
-			.setVisible(this.visible);
+			.setVisible(this.active);
 
 		this.joystick = new VirtualJoyStick(scene, {
 			x: joyX,
@@ -72,25 +86,27 @@ export class TouchControls {
 			thumb,
 			dir: "left&right",
 			fixed: true,
-			enable: this.visible,
+			enable: this.active,
 		});
 
-		// createCursorKeys() liefert left/right basierend auf Joystick-Richtung
-		this.joystickCursors = this.joystick.createCursorKeys();
+		this.joystickCursors = this.joystick.createCursorKeys() as unknown as JoystickCursorKeys;
 
 		// Buttons — rechts unten
 		const btnJumpX = width - MARGIN - BTN_RADIUS;
-		const btnJumpY = height - MARGIN - BTN_RADIUS - BTN_RADIUS * 2 - 10;
+		const btnJumpY = height - MARGIN - BTN_RADIUS * 2 - MARGIN * 0.5;
 		const btnDuckX = width - MARGIN - BTN_RADIUS;
 		const btnDuckY = height - MARGIN - BTN_RADIUS;
 
 		this.makeButton(scene, btnJumpX, btnJumpY, "JUMP", 0x44aaff, (down) => {
 			this.jumpDown = down;
 		});
-
 		this.makeButton(scene, btnDuckX, btnDuckY, "DUCK", 0xffaa00, (down) => {
 			this.duckDown = down;
 		});
+
+		// Jeden Frame den Input-State publizieren
+		scene.events.on("update", this.publishInput, this);
+		scene.events.once("shutdown", this.destroy, this);
 	}
 
 	public getInput(): PlayerInput {
@@ -102,15 +118,16 @@ export class TouchControls {
 		};
 	}
 
-	public isActive(): boolean {
-		return this.visible;
-	}
-
 	public destroy(): void {
+		this.scene.events.off("update", this.publishInput, this);
 		this.joystick.destroy();
 	}
 
-	// ─── Helpers ────────────────────────────────────────────────────────────────
+	// ─── Privat ──────────────────────────────────────────────────────────────────
+
+	private publishInput(): void {
+		this.scene.game.events.emit(TOUCH_INPUT_EVENT, this.getInput());
+	}
 
 	private makeButton(
 		scene: Phaser.Scene,
@@ -120,7 +137,7 @@ export class TouchControls {
 		color: number,
 		onState: (down: boolean) => void,
 	): void {
-		if (!this.visible) {
+		if (!this.active) {
 			return;
 		}
 
@@ -131,7 +148,12 @@ export class TouchControls {
 			.setInteractive();
 
 		scene.add
-			.text(x, y, label, { fontSize: "10px", color: "#ffffff", fontFamily: "monospace" })
+			.text(x, y, label, {
+				fontSize: "11px",
+				color: "#ffffff",
+				fontFamily: "monospace",
+				fontStyle: "bold",
+			})
 			.setOrigin(0.5, 0.5)
 			.setScrollFactor(0)
 			.setDepth(201);
@@ -140,12 +162,10 @@ export class TouchControls {
 			circle.setAlpha(BTN_ALPHA_DOWN);
 			onState(true);
 		});
-
 		circle.on("pointerup", () => {
 			circle.setAlpha(BTN_ALPHA_IDLE);
 			onState(false);
 		});
-
 		circle.on("pointerout", () => {
 			circle.setAlpha(BTN_ALPHA_IDLE);
 			onState(false);

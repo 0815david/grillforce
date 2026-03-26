@@ -1,7 +1,8 @@
 import { createPlayerTextures, createTileTextures } from "@/assets/PlaceholderAssets";
 import { DEPTH, SCENE_KEYS } from "@/config/constants";
 import { Player } from "@/entities/Player";
-import { TouchControls } from "@/input/TouchControls";
+import { TOUCH_INPUT_EVENT } from "@/input/TouchControls";
+import type { PlayerInput } from "@/input/TouchControls";
 import Phaser from "phaser";
 
 const LEVEL_WIDTH_TILES = 80;
@@ -21,7 +22,9 @@ export class GameScene extends Phaser.Scene {
 	private keyW!: Phaser.Input.Keyboard.Key;
 	private keyS!: Phaser.Input.Keyboard.Key;
 	private staticGroup!: Phaser.Physics.Arcade.StaticGroup;
-	private touchControls!: TouchControls;
+
+	// Letzter Touch-Input — wird von UIScene via game.events befüllt
+	private touchInput: PlayerInput = { left: false, right: false, jump: false, duck: false };
 
 	constructor() {
 		super({ key: SCENE_KEYS.GAME });
@@ -60,9 +63,12 @@ export class GameScene extends Phaser.Scene {
 		this.cameras.main.startFollow(this.player.sprite, true, 0.1, 0.1);
 		this.cameras.main.setZoom(2);
 
-		// Input — Keyboard (Desktop) + Touch (Mobile), beides gleichzeitig möglich
-		this.touchControls = new TouchControls(this);
+		// Touch-Input via globalen EventBus empfangen (UIScene publiziert)
+		this.game.events.on(TOUCH_INPUT_EVENT, (input: PlayerInput) => {
+			this.touchInput = input;
+		});
 
+		// Input — Keyboard (Desktop), Touch kommt via EventBus von UIScene
 		const keyboard = this.input.keyboard;
 		if (keyboard !== null) {
 			this.cursors = keyboard.createCursorKeys();
@@ -76,6 +82,10 @@ export class GameScene extends Phaser.Scene {
 				this.scene.start(SCENE_KEYS.MENU);
 			});
 		}
+
+		this.events.once("shutdown", () => {
+			this.game.events.off(TOUCH_INPUT_EVENT);
+		});
 
 		// Debug-Info (nur Dev)
 		if (import.meta.env.DEV) {
@@ -93,8 +103,6 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	public update(_time: number, delta: number): void {
-		const touch = this.touchControls.getInput();
-
 		// Keyboard-State (kann null sein auf Android ohne physische Tastatur)
 		const kbLeft = this.cursors?.left.isDown || this.keyA?.isDown;
 		const kbRight = this.cursors?.right.isDown || this.keyD?.isDown;
@@ -103,10 +111,10 @@ export class GameScene extends Phaser.Scene {
 
 		this.player.update(
 			{
-				left: touch.left || kbLeft,
-				right: touch.right || kbRight,
-				jump: touch.jump || kbJump,
-				duck: touch.duck || kbDuck,
+				left: this.touchInput.left || kbLeft,
+				right: this.touchInput.right || kbRight,
+				jump: this.touchInput.jump || kbJump,
+				duck: this.touchInput.duck || kbDuck,
 			},
 			delta,
 		);

@@ -1,12 +1,15 @@
 import { DEPTH, SCENE_KEYS } from "@/config/constants";
+import { TouchControls } from "@/input/TouchControls";
 import Phaser from "phaser";
 
 /**
- * UIScene — HUD, Achievement-Toast, Pause-Overlay.
+ * UIScene — HUD, Achievement-Toast, Pause-Overlay, Touch-Controls.
  * Läuft IMMER parallel zur aktiven Szene (außer Boot/Preload).
  * Kommuniziert mit GameScene NUR via Phaser EventEmitter — niemals direkte Referenzen.
  */
 export class UIScene extends Phaser.Scene {
+	private touchControls!: TouchControls;
+
 	constructor() {
 		super({ key: SCENE_KEYS.UI });
 	}
@@ -37,7 +40,11 @@ export class UIScene extends Phaser.Scene {
 			})
 			.setDepth(DEPTH.UI);
 
-		// GameScene-Events lauschen (wird in M1 ausgebaut)
+		// Touch-Controls — nur auf Touch-Geräten sichtbar, sitzt hier weil
+		// UIScene keine Kamera hat und Positionen immer stimmen
+		this.touchControls = new TouchControls(this);
+
+		// GameScene-Events lauschen (wird in M2 ausgebaut)
 		const gameScene = this.scene.get(SCENE_KEYS.GAME);
 		if (gameScene !== null) {
 			gameScene.events.on("hero:died", this.onHeroDied, this);
@@ -50,9 +57,9 @@ export class UIScene extends Phaser.Scene {
 				gameScene.events.off("hero:died", this.onHeroDied, this);
 				gameScene.events.off("enemy:killed", this.onEnemyKilled, this);
 			}
+			this.touchControls.destroy();
 		});
 
-		// Positionierung relativ zu height, damit kein TS-Error für unused var
 		void height;
 	}
 
