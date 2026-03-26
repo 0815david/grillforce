@@ -1,6 +1,7 @@
 import { createPlayerTextures, createTileTextures } from "@/assets/PlaceholderAssets";
 import { DEPTH, SCENE_KEYS } from "@/config/constants";
 import { Player } from "@/entities/Player";
+import { TouchControls } from "@/input/TouchControls";
 import Phaser from "phaser";
 
 const LEVEL_WIDTH_TILES = 80;
@@ -20,6 +21,7 @@ export class GameScene extends Phaser.Scene {
 	private keyW!: Phaser.Input.Keyboard.Key;
 	private keyS!: Phaser.Input.Keyboard.Key;
 	private staticGroup!: Phaser.Physics.Arcade.StaticGroup;
+	private touchControls!: TouchControls;
 
 	constructor() {
 		super({ key: SCENE_KEYS.GAME });
@@ -58,21 +60,22 @@ export class GameScene extends Phaser.Scene {
 		this.cameras.main.startFollow(this.player.sprite, true, 0.1, 0.1);
 		this.cameras.main.setZoom(2);
 
-		// Input
-		const keyboard = this.input.keyboard;
-		if (keyboard === null) {
-			throw new Error("Keyboard-Input nicht verfügbar");
-		}
-		this.cursors = keyboard.createCursorKeys();
-		this.keyA = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
-		this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
-		this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
-		this.keyS = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
+		// Input — Keyboard (Desktop) + Touch (Mobile), beides gleichzeitig möglich
+		this.touchControls = new TouchControls(this);
 
-		keyboard.on("keydown-ESC", () => {
-			this.scene.stop(SCENE_KEYS.UI);
-			this.scene.start(SCENE_KEYS.MENU);
-		});
+		const keyboard = this.input.keyboard;
+		if (keyboard !== null) {
+			this.cursors = keyboard.createCursorKeys();
+			this.keyA = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
+			this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
+			this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
+			this.keyS = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
+
+			keyboard.on("keydown-ESC", () => {
+				this.scene.stop(SCENE_KEYS.UI);
+				this.scene.start(SCENE_KEYS.MENU);
+			});
+		}
 
 		// Debug-Info (nur Dev)
 		if (import.meta.env.DEV) {
@@ -90,15 +93,23 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	public update(_time: number, delta: number): void {
-		const left = this.cursors.left.isDown || this.keyA.isDown;
-		const right = this.cursors.right.isDown || this.keyD.isDown;
-		const jump = this.cursors.up.isDown || this.cursors.space.isDown || this.keyW.isDown;
-		const duck = this.cursors.down.isDown || this.keyS.isDown;
+		const touch = this.touchControls.getInput();
 
-		this.player.update({ left, right, jump, duck }, delta);
+		// Keyboard-State (kann null sein auf Android ohne physische Tastatur)
+		const kbLeft = this.cursors?.left.isDown || this.keyA?.isDown;
+		const kbRight = this.cursors?.right.isDown || this.keyD?.isDown;
+		const kbJump = this.cursors?.up.isDown || this.cursors?.space.isDown || this.keyW?.isDown;
+		const kbDuck = this.cursors?.down.isDown || this.keyS?.isDown;
 
-		// Events an UIScene
-		// (wird in M2 ausgebaut)
+		this.player.update(
+			{
+				left: touch.left || kbLeft,
+				right: touch.right || kbRight,
+				jump: touch.jump || kbJump,
+				duck: touch.duck || kbDuck,
+			},
+			delta,
+		);
 	}
 
 	// ─── Level-Builder ──────────────────────────────────────────────────────────

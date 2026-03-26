@@ -1,14 +1,8 @@
 import { PHYSICS } from "@/config/constants";
+import type { PlayerInput } from "@/input/TouchControls";
 import type Phaser from "phaser";
 
 export type PlayerState = "idle" | "run" | "jump" | "duck" | "fall";
-
-interface PlayerInput {
-	left: boolean;
-	right: boolean;
-	jump: boolean;
-	duck: boolean;
-}
 
 /**
  * Player — kapselt Spieler-Sprite, Physik und Animationen.
