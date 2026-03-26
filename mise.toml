@@ -16,3 +16,8 @@ java = "temurin-21"
 # Danach in ~/.zshrc o.ä.:
 #   export ANDROID_HOME="$HOME/Library/Android/sdk"
 #   export PATH="$ANDROID_HOME/platform-tools:$PATH"
+
+[env]
+# Android SDK — via Homebrew android-commandlinetools installiert
+ANDROID_HOME = "/Users/vwqd2w2/homebrew/share/android-commandlinetools"
+PATH = "/Users/vwqd2w2/homebrew/share/android-commandlinetools/platform-tools:{{env.PATH}}"
