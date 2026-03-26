@@ -10,10 +10,10 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 |-------|--------|
 | Planungsdokumentation | `[x]` Abgeschlossen |
 | M0 Projekt-Scaffold | `[x]` Abgeschlossen |
-| M1 Fundament & Prototyp | `[ ]` **NÄCHSTER SCHRITT** |
+| M1 Fundament & Prototyp | `[~]` In Bearbeitung |
 | M2–M10 | `[ ]` Offen |
 
-**Nächste konkrete Aktion:** `docs/MILESTONES.md` → M1 → ersten Task starten: Szenen-Setup `GameScene`, `UIScene`, `MenuScene`.
+**Nächste konkrete Aktion:** `docs/MILESTONES.md` → M1 → letzter offener Task: Capacitor-Integration für Android (`npx cap init`, Android-Studio-Test).
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 

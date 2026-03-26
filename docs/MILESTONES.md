@@ -17,7 +17,7 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 |-------------|--------|---------------|
 | Planungsphase (alle Docs) | `[x]` Abgeschlossen | — |
 | **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
-| **M1 Fundament & Prototyp** | `[ ]` **← HIER** | Szenen-Setup `GameScene`, `UIScene`, `MenuScene` |
+| **M1 Fundament & Prototyp** | `[~] In Bearbeitung` | Capacitor-Integration für Android |
 | M2–M10 | `[ ]` Offen | — |
 
 **Abgeschlossene Docs:**
@@ -89,19 +89,19 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 1 — Fundament & Prototyp
-**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~3 Wochen | **Status:** `[~] In Bearbeitung`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Szenen-Setup: `GameScene`, `UIScene`, `MenuScene` | M | `[ ]` | Parallel laufen, nie ineinander schreiben |
-| Spieler-Sprite laden & animieren (Placeholder) | M | `[ ]` | 16x16, Idle + Run + Jump |
-| Spieler-Movement: Laufen, Springen, Ducken | M | `[ ]` | Keyboard-Input, Arcade-Physics |
-| Einfache Testmap mit Tiled (Tilemap) | M | `[ ]` | 1 Room, Platforms, Collision |
-| Kamera folgt Spieler (Bounds) | S | `[ ]` | |
-| Save-State-Abstraktion implementieren | M | `[ ]` | `localStorage` + `@capacitor/preferences` hinter einer API |
-| Achievement-System Grundgerüst | M | `[ ]` | Datenstruktur + unlock() im SaveState |
-| Capacitor-Integration für Android | L | `[ ]` | `npx cap init`, Android-Studio-Test |
-| CI/CD: Web-Build Artifact + Android APK-Build | L | `[ ]` | GitHub Actions, Keystore als Secret |
+| Szenen-Setup: `GameScene`, `UIScene`, `MenuScene` | M | `[x]` | Parallel laufen, nie ineinander schreiben |
+| Spieler-Sprite laden & animieren (Placeholder) | M | `[x]` | 16x16, Idle + Run + Jump + Duck via PlaceholderAssets |
+| Spieler-Movement: Laufen, Springen, Ducken | M | `[x]` | Keyboard-Input, Arcade-Physics, Jump-Buffer implementiert |
+| Einfache Testmap mit Tiled (Tilemap) | M | `[x]` | Code-generierte Tilemap (80x20), Platforms, Collision — Tiled in M3 |
+| Kamera folgt Spieler (Bounds) | S | `[x]` | setBounds + startFollow mit Lerp 0.1 |
+| Save-State-Abstraktion implementieren | M | `[x]` | `localStorage` + `@capacitor/preferences` hinter einer API |
+| Achievement-System Grundgerüst | M | `[x]` | Datenstruktur + unlock() im SaveState |
+| Capacitor-Integration für Android | L | `[~]` | `npx cap init`, Android-Studio-Test |
+| CI/CD: Web-Build Artifact + Android APK-Build | L | `[x]` | GitHub Actions ci.yml + android.yml |
 
 **Abgeschlossen wenn:** Spieler bewegt sich durch Testlevel im Browser und auf Android-Emulator. SaveState schreibt und liest korrekt.
 
