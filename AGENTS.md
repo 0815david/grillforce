@@ -43,6 +43,8 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 - Linter/Formatter: **Biome** — kein ESLint, kein Prettier (Entscheidung M0)
 - TypeScript: **strict mode + alle harten Regeln** — `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, etc.
 - Imports immer sortiert (Biome `organizeImports: enabled`) — lokale Imports vor externen
+- Tests: **Vitest** — Unit Tests für Logik-Schichten (SaveManager, AchievementManager, ECS); keine E2E-Tests (Canvas = Black Box)
+- Test-Konvention: `*.test.ts` neben der Source-Datei — kein separates `tests/`-Verzeichnis
 
 ## Skills
 

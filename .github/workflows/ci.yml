@@ -35,6 +35,9 @@ jobs:
       - name: TypeScript typecheck
         run: pnpm typecheck
 
+      - name: Unit Tests
+        run: pnpm test
+
       - name: Vite build
         run: pnpm build
 

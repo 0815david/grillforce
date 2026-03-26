@@ -1,0 +1,63 @@
+import type { Component } from "@/entities/Entity";
+
+export const COMPONENT_TYPES = {
+	HEALTH: "HealthComponent",
+	WEAPON: "WeaponComponent",
+	MOVEMENT: "MovementComponent",
+	AI: "AIComponent",
+	HERO: "HeroComponent",
+} as const;
+
+export interface HealthComponent extends Component {
+	readonly type: typeof COMPONENT_TYPES.HEALTH;
+	hp: number;
+	maxHp: number;
+	invincible: boolean;
+	invincibilityFrames: number;
+}
+
+export function createHealthComponent(maxHp: number): HealthComponent {
+	return {
+		type: COMPONENT_TYPES.HEALTH,
+		hp: maxHp,
+		maxHp,
+		invincible: false,
+		invincibilityFrames: 0,
+	};
+}
+
+export interface WeaponComponent extends Component {
+	readonly type: typeof COMPONENT_TYPES.WEAPON;
+	damage: number;
+	fireRate: number;
+	lastFiredAt: number;
+	projectileSpeed: number;
+}
+
+export function createWeaponComponent(damage: number, fireRate: number): WeaponComponent {
+	return {
+		type: COMPONENT_TYPES.WEAPON,
+		damage,
+		fireRate,
+		lastFiredAt: 0,
+		projectileSpeed: 400,
+	};
+}
+
+export interface MovementComponent extends Component {
+	readonly type: typeof COMPONENT_TYPES.MOVEMENT;
+	speed: number;
+	jumpVelocity: number;
+	isOnGround: boolean;
+	facingDirection: "left" | "right";
+}
+
+export function createMovementComponent(speed: number, jumpVelocity: number): MovementComponent {
+	return {
+		type: COMPONENT_TYPES.MOVEMENT,
+		speed,
+		jumpVelocity,
+		isOnGround: false,
+		facingDirection: "right",
+	};
+}
