@@ -1,68 +1,62 @@
-import { DEPTH, PHYSICS, SCENE_KEYS } from "@/config/constants";
+import { createPlayerTextures, createTileTextures } from "@/assets/PlaceholderAssets";
+import { DEPTH, SCENE_KEYS } from "@/config/constants";
+import { Player } from "@/entities/Player";
 import Phaser from "phaser";
+
+const LEVEL_WIDTH_TILES = 80;
+const LEVEL_HEIGHT_TILES = 20;
+const TILE = 16;
 
 /**
  * GameScene — Hauptspiel-Szene.
- * ECS, Physik, Level, Held-Steuerung.
+ * Arcade Physics, Tilemap, Spieler-Movement, Kamera.
  * Kommuniziert mit UIScene NUR via Phaser EventEmitter.
  */
 export class GameScene extends Phaser.Scene {
-	// Hello-World Placeholder — wird in M1 durch echte Entities ersetzt
-	private playerRect!: Phaser.GameObjects.Rectangle;
+	private player!: Player;
 	private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-	private playerVelocityY = 0;
-	private isOnGround = false;
+	private keyA!: Phaser.Input.Keyboard.Key;
+	private keyD!: Phaser.Input.Keyboard.Key;
+	private keyW!: Phaser.Input.Keyboard.Key;
+	private keyS!: Phaser.Input.Keyboard.Key;
+	private staticGroup!: Phaser.Physics.Arcade.StaticGroup;
 
 	constructor() {
 		super({ key: SCENE_KEYS.GAME });
 	}
 
 	public create(): void {
-		const { width, height } = this.scale;
+		const levelW = LEVEL_WIDTH_TILES * TILE;
+		const levelH = LEVEL_HEIGHT_TILES * TILE;
 
-		// Schwarzer Hintergrund
-		this.add.rectangle(0, 0, width, height, 0x0a0500).setOrigin(0, 0);
+		// Physik-World-Bounds auf Level-Größe setzen
+		this.physics.world.setBounds(0, 0, levelW, levelH);
 
-		// Boden-Placeholder
-		const ground = this.add
-			.rectangle(0, height - 40, width, 40, 0x553300)
-			.setOrigin(0, 0)
-			.setDepth(DEPTH.TILES);
+		// Placeholder-Assets erzeugen
+		createTileTextures(this);
+		createPlayerTextures(this);
 
-		// Spieler-Placeholder (weißes Quadrat = Sieg laut M0-Definition)
-		this.playerRect = this.add
-			.rectangle(width / 2, height - 80, 32, 32, 0xffffff)
-			.setDepth(DEPTH.PLAYER);
+		// Hintergrund
+		this.add.rectangle(0, 0, levelW, levelH, 0x5588cc).setOrigin(0, 0).setDepth(DEPTH.BACKGROUND);
 
-		// Plattform-Placeholder
-		this.add
-			.rectangle(200, height - 120, 120, 16, 0x885500)
-			.setOrigin(0, 0)
-			.setDepth(DEPTH.TILES);
-		this.add
-			.rectangle(500, height - 180, 120, 16, 0x885500)
-			.setOrigin(0, 0)
-			.setDepth(DEPTH.TILES);
+		// Parallax-Wolken (einfacher Placeholder)
+		this.createClouds(levelW, levelH);
 
-		// Info-Text
-		this.add
-			.text(10, 10, "M0 Hello-World — Pfeil-Tasten + Leertaste", {
-				fontSize: "12px",
-				color: "#ff6600",
-				fontFamily: "monospace",
-			})
-			.setDepth(DEPTH.UI);
+		// Tilemap aus Code erzeugen (bis Tiled-Integration in M3)
+		this.staticGroup = this.physics.add.staticGroup();
 
-		this.add
-			.text(10, 28, "ESC = Menü", {
-				fontSize: "10px",
-				color: "#888888",
-				fontFamily: "monospace",
-			})
-			.setDepth(DEPTH.UI);
+		this.buildLevel(levelW, levelH);
 
-		// Suppress unused variable warning — ground wird in M1 zur Arcade Physics
-		void ground;
+		// Spieler
+		this.player = new Player(this, 48, levelH - 80);
+
+		// Kollision: Spieler ↔ Boden/Plattformen
+		this.physics.add.collider(this.player.sprite, this.staticGroup);
+
+		// Kamera
+		this.cameras.main.setBounds(0, 0, levelW, levelH);
+		this.cameras.main.startFollow(this.player.sprite, true, 0.1, 0.1);
+		this.cameras.main.setZoom(2);
 
 		// Input
 		const keyboard = this.input.keyboard;
@@ -70,49 +64,113 @@ export class GameScene extends Phaser.Scene {
 			throw new Error("Keyboard-Input nicht verfügbar");
 		}
 		this.cursors = keyboard.createCursorKeys();
+		this.keyA = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
+		this.keyD = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
+		this.keyW = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W);
+		this.keyS = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
 
 		keyboard.on("keydown-ESC", () => {
 			this.scene.stop(SCENE_KEYS.UI);
 			this.scene.start(SCENE_KEYS.MENU);
 		});
+
+		// Debug-Info (nur Dev)
+		if (import.meta.env.DEV) {
+			this.add
+				.text(4, 4, "M1 — Arcade Physics + Tilemap\nESC = Menü  |  WASD / Pfeile", {
+					fontSize: "5px",
+					color: "#ffffff",
+					fontFamily: "monospace",
+					stroke: "#000000",
+					strokeThickness: 1,
+				})
+				.setScrollFactor(0)
+				.setDepth(DEPTH.UI);
+		}
 	}
 
 	public update(_time: number, delta: number): void {
-		const { height } = this.scale;
-		const dt = delta / 1000;
+		const left = this.cursors.left.isDown || this.keyA.isDown;
+		const right = this.cursors.right.isDown || this.keyD.isDown;
+		const jump = this.cursors.up.isDown || this.cursors.space.isDown || this.keyW.isDown;
+		const duck = this.cursors.down.isDown || this.keyS.isDown;
 
-		// Simpler Pseudo-Physik-Placeholder bis Arcade Physics in M1 kommt
-		const groundY = height - 40 - 16; // Boden-Y minus halbe Spielerhöhe
+		this.player.update({ left, right, jump, duck }, delta);
 
-		// Gravitation
-		this.playerVelocityY += PHYSICS.GRAVITY * dt;
+		// Events an UIScene
+		// (wird in M2 ausgebaut)
+	}
 
-		// Boden-Kollision (Placeholder — echte Physik kommt in M1)
-		if (this.playerRect.y >= groundY) {
-			this.playerRect.y = groundY;
-			this.playerVelocityY = 0;
-			this.isOnGround = true;
-		} else {
-			this.isOnGround = false;
+	// ─── Level-Builder ──────────────────────────────────────────────────────────
+
+	private buildLevel(levelW: number, levelH: number): void {
+		// Durchgehender Boden
+		for (let x = 0; x < levelW; x += TILE) {
+			this.addTile(x, levelH - TILE, "tile_ground");
+			this.addTile(x, levelH - TILE * 2, "tile_ground");
 		}
 
-		// Bewegung
-		if (this.cursors.left.isDown) {
-			this.playerRect.x -= PHYSICS.PLAYER_SPEED * dt;
-		}
-		if (this.cursors.right.isDown) {
-			this.playerRect.x += PHYSICS.PLAYER_SPEED * dt;
+		// Abgrund-Schutz links/rechts
+		for (let y = levelH - TILE * 10; y < levelH; y += TILE) {
+			this.addTile(0, y, "tile_ground");
+			this.addTile(levelW - TILE, y, "tile_ground");
 		}
 
-		// Sprung
-		if ((this.cursors.up.isDown || this.cursors.space.isDown) && this.isOnGround) {
-			this.playerVelocityY = PHYSICS.PLAYER_JUMP_VELOCITY;
-			this.isOnGround = false;
+		// Plattformen — manuell gesetzt, interessantes Layout
+		const platforms: Array<{ x: number; y: number; w: number }> = [
+			{ x: 5, y: 15, w: 4 },
+			{ x: 10, y: 13, w: 3 },
+			{ x: 14, y: 11, w: 5 },
+			{ x: 20, y: 14, w: 3 },
+			{ x: 24, y: 12, w: 4 },
+			{ x: 29, y: 10, w: 3 },
+			{ x: 33, y: 13, w: 4 },
+			{ x: 38, y: 11, w: 3 },
+			{ x: 42, y: 9, w: 5 },
+			{ x: 48, y: 12, w: 3 },
+			{ x: 52, y: 14, w: 4 },
+			{ x: 57, y: 11, w: 3 },
+			{ x: 61, y: 13, w: 5 },
+			{ x: 67, y: 10, w: 4 },
+			{ x: 72, y: 12, w: 3 },
+			// Hoch-Plattformen
+			{ x: 15, y: 8, w: 3 },
+			{ x: 35, y: 7, w: 4 },
+			{ x: 55, y: 8, w: 3 },
+		];
+
+		for (const p of platforms) {
+			for (let i = 0; i < p.w; i++) {
+				this.addTile((p.x + i) * TILE, p.y * TILE, "tile_platform");
+			}
 		}
+	}
 
-		this.playerRect.y += this.playerVelocityY * dt;
+	private addTile(x: number, y: number, textureKey: string): void {
+		const tile = this.staticGroup.create(x, y, textureKey) as Phaser.Physics.Arcade.Image;
+		tile.setOrigin(0, 0);
+		tile.setDepth(DEPTH.TILES);
+		tile.refreshBody();
+	}
 
-		// Screen-Bounds
-		this.playerRect.x = Phaser.Math.Clamp(this.playerRect.x, 16, this.scale.width - 16);
+	private createClouds(levelW: number, _levelH: number): void {
+		const cloudPositions = [
+			{ x: 80, y: 40 },
+			{ x: 250, y: 30 },
+			{ x: 480, y: 50 },
+			{ x: 700, y: 35 },
+			{ x: 950, y: 45 },
+			{ x: 1150, y: 28 },
+		];
+
+		for (const pos of cloudPositions) {
+			// Einfache Rechteck-Wolken als Placeholder
+			this.add
+				.rectangle(pos.x, pos.y, 48, 16, 0xffffff, 200)
+				.setOrigin(0, 0)
+				.setDepth(DEPTH.BACKGROUND + 1)
+				.setScrollFactor(0.3); // Parallax
+		}
+		void levelW;
 	}
 }
