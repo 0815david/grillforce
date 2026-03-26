@@ -18,7 +18,8 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 | Planungsphase (alle Docs) | `[x]` Abgeschlossen | — |
 | **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
 | **M1 Fundament & Prototyp** | `[x]` Abgeschlossen | — |
-| M2 Core Loop & erster Held | `[ ]` **← HIER** | ECS-Basis, Charakter-System |
+| **M2 Core Loop & erster Held** | `[x]` Abgeschlossen | — |
+| M3 BBQ-Welt & Level-Design | `[ ]` **← HIER** | Art Direction & Farbpalette festlegen |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -108,19 +109,19 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 2 — Core Game Loop & erster GrillHeld
-**Zieldauer:** ~5 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~5 Wochen | **Status:** `[x] Abgeschlossen`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| ECS-Basis (Entity-Component-System) | L | `[ ]` | Lightweight, kein externes Framework — selbst bauen |
-| Charakter-System (Component-basiert, austauschbar) | L | `[ ]` | `HeroComponent`, `WeaponComponent`, `StatsComponent` |
-| Held "Der Grillmeister" (Zange + Feuerball) | M | `[ ]` | Erster spielbarer Held mit 2 Angriffen |
-| Schuss-/Angriffssystem (Projektile, Hitboxen) | L | `[ ]` | Object-Pooling für Projektile |
-| Gegner-Basis-KI (Patrouille → Aggro → Angriff) | L | `[ ]` | State-Machine: Idle → Chase → Attack |
-| Health-System (Spieler & Gegner) | M | `[ ]` | HP, Invincibility-Frames, Death-Event |
-| Physik: Platforms, Gravitation, One-Way-Platforms | M | `[ ]` | Phaser Arcade Physics |
-| Respawn-System & Heldenwechsel bei Tod | M | `[ ]` | Core-Feature: zufälliger Held spawnt |
-| 2 Gegnertypen spielbar | M | `[ ]` | Würstchen-Zombie, Fleisch-Golem (Placeholder-Art) |
+| ECS-Basis (Entity-Component-System) | L | `[x]` | EntityManager + Component-Typen — selbst gebaut, kein externes Framework |
+| Charakter-System (Component-basiert, austauschbar) | L | `[x]` | `HeroComponent`, `WeaponComponent`, `MovementComponent`, `HERO_DEFINITIONS` Map |
+| Held "Der Grillmeister" (Zange + Feuerball) | M | `[x]` | In HERO_DEFINITIONS, ProjectilePool + WeaponSystem aktiv |
+| Schuss-/Angriffssystem (Projektile, Hitboxen) | L | `[x]` | Object-Pooling via ProjectilePool, WeaponSystem |
+| Gegner-Basis-KI (Patrouille → Aggro → Angriff) | L | `[x]` | AISystem State-Machine: patrol → chase → attack → dead |
+| Health-System (Spieler & Gegner) | M | `[x]` | HealthSystem mit Invincibility-Frames, DAMAGED/DIED/HEALED Events |
+| Physik: Platforms, Gravitation, One-Way-Platforms | M | `[x]` | Phaser Arcade Physics, Code-generierte Tilemap |
+| Respawn-System & Heldenwechsel bei Tod | M | `[x]` | RespawnSystem mit BroForce-Mechanik, zufälliger nächster Held |
+| 2 Gegnertypen spielbar | M | `[x]` | Würstchen-Zombie + Steak-Golem (Placeholder-Art) |
 
 **Abgeschlossen wenn:** Spielbarer Loop — Held rennt, schießt, stirbt, neuer Held spawnt. 2 Gegnertypen töten und sterben.
 
@@ -278,8 +279,8 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | # | Meilenstein | Dauer | Prio | Status |
 |---|-------------|-------|------|--------|
 | 0 | Projekt-Scaffold | 1 Wo. | Kritisch | `[x]` |
-| 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[ ]` |
-| 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[ ]` |
+| 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[x]` |
+| 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[x]` |
 | 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[ ]` |
 | 4 | Helden-Roster | 4 Wo. | Hoch | `[ ]` |
 | 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[ ]` |

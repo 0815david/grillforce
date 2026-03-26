@@ -1,3 +1,4 @@
+import type { HeroId } from "@/config/constants";
 import type { Component } from "@/entities/Entity";
 
 export const COMPONENT_TYPES = {
@@ -59,5 +60,59 @@ export function createMovementComponent(speed: number, jumpVelocity: number): Mo
 		jumpVelocity,
 		isOnGround: false,
 		facingDirection: "right",
+	};
+}
+
+// ─── HeroComponent ──────────────────────────────────────────────────────────
+
+export interface HeroComponent extends Component {
+	readonly type: typeof COMPONENT_TYPES.HERO;
+	heroId: HeroId;
+	specialCooldownMs: number;
+	lastSpecialAt: number;
+}
+
+export function createHeroComponent(heroId: HeroId, specialCooldownMs: number): HeroComponent {
+	return {
+		type: COMPONENT_TYPES.HERO,
+		heroId,
+		specialCooldownMs,
+		lastSpecialAt: 0,
+	};
+}
+
+// ─── AIComponent ────────────────────────────────────────────────────────────
+
+export type AIState = "idle" | "patrol" | "chase" | "attack" | "dead";
+
+export interface AIComponent extends Component {
+	readonly type: typeof COMPONENT_TYPES.AI;
+	state: AIState;
+	aggroRange: number;
+	attackRange: number;
+	patrolOriginX: number;
+	patrolRadius: number;
+	patrolDirection: 1 | -1;
+	attackCooldownMs: number;
+	lastAttackAt: number;
+}
+
+export function createAIComponent(
+	aggroRange: number,
+	attackRange: number,
+	patrolOriginX: number,
+	patrolRadius: number,
+	attackCooldownMs: number,
+): AIComponent {
+	return {
+		type: COMPONENT_TYPES.AI,
+		state: "patrol",
+		aggroRange,
+		attackRange,
+		patrolOriginX,
+		patrolRadius,
+		patrolDirection: 1,
+		attackCooldownMs,
+		lastAttackAt: 0,
 	};
 }

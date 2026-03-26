@@ -11,9 +11,10 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | Planungsdokumentation | `[x]` Abgeschlossen |
 | M0 Projekt-Scaffold | `[x]` Abgeschlossen |
 | M1 Fundament & Prototyp | `[x]` Abgeschlossen |
-| M2 Core Loop & erster Held | `[ ]` **NÄCHSTER SCHRITT** |
+| M2 Core Loop & erster Held | `[x]` Abgeschlossen |
+| M3 BBQ-Welt & Level-Design | `[ ]` **NÄCHSTER SCHRITT** |
 
-**Nächste konkrete Aktion:** `docs/MILESTONES.md` → M2 → ersten Task starten: ECS-Basis.
+**Nächste konkrete Aktion:** `docs/MILESTONES.md` → M3 → ersten Task starten: Art Direction & Farbpalette festlegen.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
