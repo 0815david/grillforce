@@ -1,0 +1,18 @@
+[tools]
+# Node.js — LTS, passt zu package.json engines: >=20.0.0
+node = "22"
+
+# pnpm — exakt wie package.json packageManager-Feld
+pnpm = "10.33.0"
+
+# Java Temurin 21 LTS — Pflicht für Gradle / Android-Build
+# Setzt JAVA_HOME automatisch im Projektkontext
+java = "temurin-21"
+
+# ANDROID_HOME / Android SDK wird NICHT über mise verwaltet.
+# Einmalig installieren via Android Studio oder:
+#   brew install --cask android-commandlinetools
+#   sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+# Danach in ~/.zshrc o.ä.:
+#   export ANDROID_HOME="$HOME/Library/Android/sdk"
+#   export PATH="$ANDROID_HOME/platform-tools:$PATH"
