@@ -17,8 +17,8 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 |-------------|--------|---------------|
 | Planungsphase (alle Docs) | `[x]` Abgeschlossen | — |
 | **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
-| **M1 Fundament & Prototyp** | `[~] In Bearbeitung` | Capacitor-Integration für Android |
-| M2–M10 | `[ ]` Offen | — |
+| **M1 Fundament & Prototyp** | `[x]` Abgeschlossen | — |
+| M2 Core Loop & erster Held | `[ ]` **← HIER** | ECS-Basis, Charakter-System |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -89,7 +89,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 1 — Fundament & Prototyp
-**Zieldauer:** ~3 Wochen | **Status:** `[~] In Bearbeitung`
+**Zieldauer:** ~3 Wochen | **Status:** `[x] Abgeschlossen`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
@@ -100,7 +100,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | Kamera folgt Spieler (Bounds) | S | `[x]` | setBounds + startFollow mit Lerp 0.1 |
 | Save-State-Abstraktion implementieren | M | `[x]` | `localStorage` + `@capacitor/preferences` hinter einer API |
 | Achievement-System Grundgerüst | M | `[x]` | Datenstruktur + unlock() im SaveState |
-| Capacitor-Integration für Android | L | `[~]` | `npx cap init`, Android-Studio-Test |
+| Capacitor-Integration für Android | L | `[x]` | `npx cap add android`, Gradle BUILD SUCCESSFUL via mise (Java Temurin 21 + ANDROID_HOME) |
 | CI/CD: Web-Build Artifact + Android APK-Build | L | `[x]` | GitHub Actions ci.yml + android.yml |
 
 **Abgeschlossen wenn:** Spieler bewegt sich durch Testlevel im Browser und auf Android-Emulator. SaveState schreibt und liest korrekt.
