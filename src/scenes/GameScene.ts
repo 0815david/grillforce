@@ -35,6 +35,7 @@ import { WeaponSystem } from "@/entities/systems/WeaponSystem";
 import { TOUCH_INPUT_EVENT } from "@/input/TouchControls";
 import type { PlayerInput } from "@/input/TouchControls";
 import { SaveManager } from "@/save/SaveManager";
+import { EnemyHealthBar } from "@/ui/EnemyHealthBar";
 import Phaser from "phaser";
 
 const LEVEL_HEIGHT_TILES = 20;
@@ -106,6 +107,9 @@ export class GameScene extends Phaser.Scene {
 
 	// ─── Gegner-Sprite-Map ────────────────────────────────────────────────────
 	private enemySprites: EnemySpriteMap = new Map();
+
+	// ─── Gegner-Healthbars ────────────────────────────────────────────────────
+	private enemyHealthBars: Map<number, EnemyHealthBar> = new Map();
 
 	// ─── Gegner-Physics-Group (für Overlap-Registrierung) ────────────────────
 	private enemyGroup!: Phaser.Physics.Arcade.Group;
@@ -312,6 +316,10 @@ export class GameScene extends Phaser.Scene {
 			this.keyP?.off("down", this.onEscPressed);
 			this.game.events.off(TOUCH_INPUT_EVENT);
 			this.parallaxBg.destroy();
+			for (const bar of this.enemyHealthBars.values()) {
+				bar.destroy();
+			}
+			this.enemyHealthBars.clear();
 			this.em.clear();
 			this.enemySprites.clear();
 		});
@@ -401,6 +409,14 @@ export class GameScene extends Phaser.Scene {
 			time,
 			this.weaponSystem.getAllPools(),
 		);
+
+		// Gegner-Healthbars updaten
+		for (const [entityId, bar] of this.enemyHealthBars) {
+			const health = this.em.getComponent<HealthComponent>(entityId, COMPONENT_TYPES.HEALTH);
+			if (health !== undefined) {
+				bar.update(health.hp, health.maxHp);
+			}
+		}
 
 		// Debug
 		if (import.meta.env.DEV && this.debugText !== undefined) {
@@ -526,6 +542,10 @@ export class GameScene extends Phaser.Scene {
 		// Sprite in die Group aufnehmen & entityId speichern (für Group-Overlap-Callback)
 		this.enemyGroup.add(sprite);
 		sprite.setData("entityId", entity.id);
+
+		// Healthbar über dem Gegner-Sprite
+		this.enemyHealthBars.set(entity.id, new EnemyHealthBar(this, sprite));
+
 		return entity.id;
 	}
 
@@ -755,6 +775,10 @@ export class GameScene extends Phaser.Scene {
 		}
 		// Kill für Level-Completion tracken
 		this.levelCompletionSystem.registerKill();
+
+		// Healthbar sofort entfernen
+		this.enemyHealthBars.get(enemyId)?.destroy();
+		this.enemyHealthBars.delete(enemyId);
 
 		// Tod-Animation: kurz blinken dann verschwinden
 		sprite.setTint(0xff0000);

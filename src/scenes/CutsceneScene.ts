@@ -14,8 +14,8 @@ const FONT = "monospace";
  * Wird via `this.scene.start(SCENE_KEYS.CUTSCENE, payload: CutscenePayload)`
  * gestartet. Startet nach dem letzten Dialog-Beat die `nextScene` aus dem Payload.
  *
- * Navigation: Klick / Space / Enter / Swipe-Right → weiter
- * Escape → überspringen (springt direkt zur nextScene)
+ * Navigation: Space / Klick → weiter (oder Tipp-Animation abkürzen)
+ * Enter / Escape → alles überspringen (springt direkt zur nextScene)
  */
 export class CutsceneScene extends Phaser.Scene {
 	private lines: CutsceneLine[] = [];
@@ -66,7 +66,7 @@ export class CutsceneScene extends Phaser.Scene {
 			this.advance();
 		});
 		this.input.keyboard?.on("keydown-ENTER", () => {
-			this.advance();
+			this.skipAll();
 		});
 		this.input.keyboard?.on("keydown-ESC", () => {
 			this.skipAll();
