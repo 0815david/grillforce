@@ -31,7 +31,7 @@ import { getEnemyDefinition } from "@/entities/enemies/index";
 import type { EnemyDefinition } from "@/entities/enemies/index";
 import { getHeroDefinition } from "@/entities/heroes/index";
 import { AISystem } from "@/entities/systems/AISystem";
-import type { HasTileBelowFn } from "@/entities/systems/AISystem";
+import type { HasLineOfSightFn, HasTileBelowFn } from "@/entities/systems/AISystem";
 import { CheckpointSystem } from "@/entities/systems/CheckpointSystem";
 import type { CheckpointData } from "@/entities/systems/CheckpointSystem";
 import { HEALTH_EVENTS, HealthSystem } from "@/entities/systems/HealthSystem";
@@ -183,7 +183,13 @@ export class GameScene extends Phaser.Scene {
 		// ECS-Systeme initialisieren
 		this.em = new EntityManager();
 		this.healthSystem = new HealthSystem(this.em, this.events);
-		this.aiSystem = new AISystem(this.em, this.healthSystem, this.events, this.hasTileBelow);
+		this.aiSystem = new AISystem(
+			this.em,
+			this.healthSystem,
+			this.events,
+			this.hasTileBelow,
+			this.hasLineOfSight,
+		);
 
 		// Projektil-Pools (ein Pool pro Textur)
 		const pools = new Map<string, ProjectilePool>([
@@ -883,6 +889,41 @@ export class GameScene extends Phaser.Scene {
 			return true;
 		}
 		return false;
+	};
+
+	/**
+	 * Sichtlinien-Prüfung — diskrete Schritte entlang der Verbindungslinie.
+	 * Gibt false zurück sobald ein Boden-Tile die Linie schneidet.
+	 * Schrittweite: 8px (halbe Tile-Breite) — Präzision vs. Performance.
+	 */
+	private readonly hasLineOfSight: HasLineOfSightFn = (
+		fromX: number,
+		fromY: number,
+		toX: number,
+		toY: number,
+	): boolean => {
+		const dx = toX - fromX;
+		const dy = toY - fromY;
+		const dist = Math.sqrt(dx * dx + dy * dy);
+		if (dist < 1) {
+			return true;
+		}
+		const STEP = 8;
+		const steps = Math.ceil(dist / STEP);
+		const stepX = dx / steps;
+		const stepY = dy / steps;
+
+		for (let i = 1; i < steps; i++) {
+			const px = fromX + stepX * i;
+			const py = fromY + stepY * i;
+			if (this.groundLayer?.getTileAtWorldXY(px, py) !== null && this.groundLayer !== null) {
+				return false;
+			}
+			if (this.platformLayer?.getTileAtWorldXY(px, py) !== null && this.platformLayer !== null) {
+				return false;
+			}
+		}
+		return true;
 	};
 
 	// ─── Level-Builder ────────────────────────────────────────────────────────

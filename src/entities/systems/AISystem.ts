@@ -27,12 +27,20 @@ import type Phaser from "phaser";
 
 /** Prüft ob an (x, y) Boden vorhanden ist — wird von GameScene bereitgestellt. */
 export type HasTileBelowFn = (x: number, y: number) => boolean;
+
+/**
+ * Prüft ob zwischen zwei Punkten keine blockierenden Tiles liegen.
+ * Wird von GameScene bereitgestellt — diskrete Schritte entlang der Verbindungslinie.
+ */
+export type HasLineOfSightFn = (fromX: number, fromY: number, toX: number, toY: number) => boolean;
+
 export class AISystem {
 	public constructor(
 		private readonly em: EntityManager,
 		private readonly healthSystem: HealthSystem,
 		private readonly events: IEventEmitter,
 		private readonly hasTileBelow: HasTileBelowFn,
+		private readonly hasLineOfSight: HasLineOfSightFn,
 	) {
 		// Wenn eine Entity stirbt: auf dead-State setzen
 		this.events.on(HEALTH_EVENTS.DIED, ({ entityId }: { entityId: number }) => {
@@ -94,7 +102,10 @@ export class AISystem {
 			switch (ai.state) {
 				case "patrol":
 					this.updatePatrol(ai, sprite, speed);
-					if (distToPlayer <= ai.aggroRange) {
+					if (
+						distToPlayer <= ai.aggroRange &&
+						this.hasLineOfSight(sprite.x, sprite.y, playerX, playerY)
+					) {
 						ai.state = "chase";
 					}
 					break;
@@ -103,7 +114,10 @@ export class AISystem {
 					this.updateChase(ai, sprite, dx, distToPlayer, speed);
 					if (distToPlayer <= ai.attackRange) {
 						ai.state = "attack";
-					} else if (distToPlayer > ai.aggroRange * 1.5) {
+					} else if (
+						distToPlayer > ai.aggroRange * 1.5 ||
+						!this.hasLineOfSight(sprite.x, sprite.y, playerX, playerY)
+					) {
 						ai.state = "patrol";
 					}
 					break;
