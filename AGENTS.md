@@ -13,9 +13,9 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | M1 Fundament & Prototyp | `[x]` Abgeschlossen |
 | M2 Core Loop & erster Held | `[x]` Abgeschlossen |
 | M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen |
-| M4 Helden-Roster & Freischalt-System | `[ ]` Offen |
+| M4 Helden-Roster & Freischalt-System | `[~]` In Bearbeitung |
 
-**Nächste konkrete Aktion:** M4 starten — Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) implementieren. Siehe `docs/MILESTONES.md`.
+**Nächste konkrete Aktion:** M4 fortsetzen — "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) implementieren. Danach BBQ-Baronin. Siehe `docs/MILESTONES.md`.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
@@ -24,24 +24,25 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 ## Session-Notizen (letzte Session: 2026-03-27)
 
 ### Was diese Session erledigt wurde ✅
-- **TS-Bugfix:** fehlender `EnemyHealthBar`-Import in `GameScene.ts` ergänzt
-- **Gegner-Healthbars:** `src/ui/EnemyHealthBar.ts` — HP-Balken über jedem Gegner, grün/rot je nach HP-Stand
-- **Cutscene-Controls:** Enter → `skipAll()`, Space/Klick → `advance()`
-- **Physics-Debug:** `game.config.ts` → `debug: false`
-- **Level 3 "Die Großküche":** 300×20 Tiles, 48 Plattformen, Beton-Checkerboard-Boden, Konveyor-Deko; `level3.json` generiert
-- **Level 3 verdrahtet:** `LEVEL_CONFIGS` + `PreloadScene` um `level3` erweitert
-- **Cutscene-Kette komplett:** Level1→Level2→Level3→Menü; Outro-Routing in UIScene generalisiert (Map statt if/else)
-- **`CUTSCENE_LEVEL3_INTRO/OUTRO`** aus STORY.md — BBQ-Baronin, Mega-Smoker 3000, Epilog
-- **M3 abgeschlossen** — alle Tasks auf `[x]`
-- **Commits:** `f7ae9f6`, `396ebd6`
+- **M4 gestartet: Smokey Joe vollständig implementiert**
+- `src/entities/heroes/index.ts` — Texture-Keys aller Helden auf hero-spezifische Suffixe umgestellt (`player_idle_smokey_joe` etc.), alle 4 Helden betroffen
+- `src/entities/Player.ts` — komplett refactored: hero-spezifische Animationen (`registerAnimationsForHero()`), `switchHero()` für Laufzeit-Wechsel, `heroDef` im Konstruktor
+- `src/scenes/GameScene.ts`:
+  - `new Player(...)` — erhält jetzt `getHeroDefinition(HERO_IDS.GRILLMEISTER)` als 4. Argument
+  - `RespawnSystem` — `HERO_IDS.SMOKEY_JOE` ins initiale Roster aufgenommen
+  - `onHeroSpawned()` — ruft `this.player.switchHero(this, getHeroDefinition(heroId))` auf + emittiert `UI_EVENTS.HERO_CHANGED`
+  - Projektil-Overlap — weg vom hardcoded `"projectile_grillmeister"`, jetzt Loop über alle 4 Spieler-Pools
+  - `tryFireSpecial()` — Smokey Joe bekommt 5-Projektil-Fächer (±0.6, ±0.3, 0), andere Helden bleiben bei 3-er-Fächer
+- Alle Checks grün: `pnpm tsc --noEmit` ✓ | `pnpm biome check src/` ✓ | 90/90 Tests ✓
 
 ### Offener Stand / Tech-Debt für M4
 | Thema | Notiz |
 |-------|-------|
-| Spezial-Attacke identisch für alle Helden | heroindividuelle Specials erst in M4 |
-| Projektil-Overlap hardcoded auf `projectile_grillmeister` | andere Helden-Pools vs Gegner erst in M4 |
-| Level 1–3 code-generiert, kein Tiled-Workflow | LEVEL-DESIGN.md beschreibt geplanten Workflow |
-| UIScene Outro-Map | bei neuem Level einfach Eintrag in `outroMap` ergänzen |
+| Vegane Bedrohung | Nächster Task — Tofu-Schild Spezial-Logik fehlt noch |
+| BBQ-Baronin | Rotisserie-Spin nach Veganer Bedrohung |
+| Freischalt-System | Hero-Unlock via SaveState + Freischalt-Screen (nach allen Helden) |
+| Helden-Statistiken | Kills/Deaths/Spielzeit je Held im SaveState |
+| Vegane-Bedrohung Tofu-Schild | Special spawnt noch 3 Projektile statt echten Shield-Effekt |
 
 ---
 

@@ -1,4 +1,6 @@
 import { PHYSICS, SPRITE_SCALE } from "@/config/constants";
+import type { HeroId } from "@/config/constants";
+import type { HeroDefinition } from "@/entities/heroes/HeroDefinition";
 import type { PlayerInput } from "@/input/TouchControls";
 import type Phaser from "phaser";
 
@@ -8,6 +10,10 @@ export type PlayerState = "idle" | "run" | "jump" | "duck" | "fall";
  * Player — kapselt Spieler-Sprite, Physik und Animationen.
  * Wird von GameScene erstellt und per update() getrieben.
  * Kennt keine Szene direkt — bekommt alles übergeben.
+ *
+ * M4: Unterstützt hero-spezifische Animations-Keys via switchHero().
+ * Animationsschlüssel-Konvention: anim_{state}_{heroId}
+ * Sondertfall Grillmeister: anim_{state} (kein Suffix, Rückwärts-Kompatibilität)
  */
 export class Player {
 	public readonly sprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -15,9 +21,10 @@ export class Player {
 	private currentState: PlayerState = "idle";
 	private jumpBufferTimer = 0;
 	private readonly JUMP_BUFFER_MS = 100; // Coyote-Time-Variante
+	private activeHeroId: HeroId = "grillmeister";
 
-	public constructor(scene: Phaser.Scene, x: number, y: number) {
-		this.sprite = scene.physics.add.sprite(x, y, "player_idle", 0);
+	public constructor(scene: Phaser.Scene, x: number, y: number, heroDef: HeroDefinition) {
+		this.sprite = scene.physics.add.sprite(x, y, heroDef.textureIdle, 0);
 		this.sprite.setCollideWorldBounds(true);
 		this.sprite.setGravityY(0); // Gravitation kommt von der Arcade-Physics-World
 		this.sprite.setScale(SPRITE_SCALE);
@@ -27,7 +34,20 @@ export class Player {
 		this.sprite.body.setSize(36, 42);
 		this.sprite.body.setOffset(6, 4);
 
-		this.registerAnimations(scene);
+		this.activeHeroId = heroDef.id;
+		this.registerAnimationsForHero(scene, heroDef);
+		this.playAnimation("idle");
+	}
+
+	/**
+	 * Wechselt den aktiven Helden — tauscht Texturen und Animationen.
+	 * Muss aufgerufen werden wenn RespawnSystem einen neuen Helden spawnt.
+	 */
+	public switchHero(scene: Phaser.Scene, heroDef: HeroDefinition): void {
+		this.activeHeroId = heroDef.id;
+		this.registerAnimationsForHero(scene, heroDef);
+		this.currentState = "idle";
+		this.playAnimation("idle");
 	}
 
 	public update(input: PlayerInput, delta: number): void {
@@ -94,66 +114,66 @@ export class Player {
 		return "idle";
 	}
 
-	private playAnimation(state: PlayerState): void {
-		switch (state) {
-			case "idle":
-				this.sprite.play("anim_idle", true);
-				break;
-			case "run":
-				this.sprite.play("anim_run", true);
-				break;
-			case "jump":
-			case "fall":
-				this.sprite.play("anim_jump", true);
-				break;
-			case "duck":
-				this.sprite.play("anim_duck", true);
-				break;
-		}
+	/** Gibt den Animations-Key für den aktuell aktiven Helden zurück. */
+	private animKey(state: PlayerState): string {
+		// Grillmeister hat keinen Suffix (Rückwärts-Kompatibilität mit M1/M2-Assets)
+		const suffix = this.activeHeroId === "grillmeister" ? "" : `_${this.activeHeroId}`;
+		return `anim_${state}${suffix}`;
 	}
 
-	private registerAnimations(scene: Phaser.Scene): void {
-		const anims = scene.anims;
+	private playAnimation(state: PlayerState): void {
+		const key = this.animKey(state === "fall" ? "jump" : state);
+		this.sprite.play(key, true);
+	}
 
-		if (!anims.exists("anim_idle")) {
+	/**
+	 * Registriert alle 4 Animations-States für einen Helden.
+	 * Prüft zuerst ob sie schon existieren — idempotent beim mehrfachen Aufrufen.
+	 */
+	private registerAnimationsForHero(scene: Phaser.Scene, heroDef: HeroDefinition): void {
+		const anims = scene.anims;
+		const heroId = heroDef.id;
+		const suffix = heroId === "grillmeister" ? "" : `_${heroId}`;
+
+		if (!anims.exists(`anim_idle${suffix}`)) {
 			anims.create({
-				key: "anim_idle",
+				key: `anim_idle${suffix}`,
 				frames: [
-					{ key: "player_idle", frame: 0 },
-					{ key: "player_idle", frame: 1 },
+					{ key: heroDef.textureIdle, frame: 0 },
+					{ key: heroDef.textureIdle, frame: 1 },
 				],
 				frameRate: 3,
 				repeat: -1,
 			});
 		}
 
-		if (!anims.exists("anim_run")) {
+		if (!anims.exists(`anim_run${suffix}`)) {
 			anims.create({
-				key: "anim_run",
+				key: `anim_run${suffix}`,
 				frames: [
-					{ key: "player_run", frame: 0 },
-					{ key: "player_run", frame: 1 },
-					{ key: "player_run", frame: 2 },
-					{ key: "player_run", frame: 3 },
+					{ key: heroDef.textureRun, frame: 0 },
+					{ key: heroDef.textureRun, frame: 1 },
+					{ key: heroDef.textureRun, frame: 2 },
+					{ key: heroDef.textureRun, frame: 3 },
 				],
 				frameRate: 10,
 				repeat: -1,
 			});
 		}
 
-		if (!anims.exists("anim_jump")) {
+		if (!anims.exists(`anim_jump${suffix}`)) {
 			anims.create({
-				key: "anim_jump",
-				frames: [{ key: "player_jump", frame: 0 }],
+				key: `anim_jump${suffix}`,
+				frames: [{ key: heroDef.textureJump, frame: 0 }],
 				frameRate: 1,
 				repeat: -1,
 			});
 		}
 
-		if (!anims.exists("anim_duck")) {
+		if (!anims.exists(`anim_duck${suffix}`)) {
 			anims.create({
-				key: "anim_duck",
-				frames: [{ key: "player_duck", frame: 0 }],
+				key: `anim_duck${suffix}`,
+				frames: [{ key: heroDef.textureDuck, frame: 0 }],
 				frameRate: 1,
 				repeat: -1,
 			});

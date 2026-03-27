@@ -202,9 +202,11 @@ export class GameScene extends Phaser.Scene {
 		this.weaponSystem = new WeaponSystem(this.em, pools);
 
 		// Respawn-System
+		// M4: Smokey Joe ist jetzt im Roster — alle Helden starten unlocked bis das
+		// Freischalt-System in M4 fertig verdrahtet ist.
 		this.respawnSystem = new RespawnSystem(
 			this.events,
-			[HERO_IDS.GRILLMEISTER], // M2: nur Grillmeister verfügbar
+			[HERO_IDS.GRILLMEISTER, HERO_IDS.SMOKEY_JOE],
 			this.spawnX,
 			this.spawnY,
 		);
@@ -213,7 +215,12 @@ export class GameScene extends Phaser.Scene {
 		this.playerEntityId = this.createPlayerEntity(HERO_IDS.GRILLMEISTER);
 
 		// Spieler-Sprite erstellen
-		this.player = new Player(this, this.spawnX, this.spawnY);
+		this.player = new Player(
+			this,
+			this.spawnX,
+			this.spawnY,
+			getHeroDefinition(HERO_IDS.GRILLMEISTER),
+		);
 
 		// Checkpoint-System initialisieren (lädt SaveState async, setzt Respawn-Punkt wenn nötig)
 		this.checkpointSystem = new CheckpointSystem(
@@ -471,9 +478,10 @@ export class GameScene extends Phaser.Scene {
 	/**
 	 * Spezial-Attacke des aktuellen Helden auslösen.
 	 *
-	 * Mechanik: 2 Projektile (vorwärts + leicht diagonal), doppelter Schaden,
-	 * eigene Cooldown-Verwaltung via HeroComponent.lastSpecialAt.
-	 * Später kann jeder Held eine eigene Spezial-Logik bekommen (M4).
+	 * M4: Hero-spezifische Spezial-Logik:
+	 * - Grillmeister: 3 Projektile (gerade + leicht diagonal) → Feuerball-Fächer
+	 * - Smokey Joe: 5 Projektile breiter Fächer (Nebel-Bombe AoE)
+	 * - Andere Helden: Fallback auf Standard-3er-Fächer
 	 */
 	private tryFireSpecial(time: number): void {
 		const entity = this.em.get(this.playerEntityId);
@@ -499,8 +507,16 @@ export class GameScene extends Phaser.Scene {
 		const projY = this.player.sprite.y;
 		const texKey = heroDef.textureProjectile;
 
-		// Spezial: 3 Projektile — gerade, leicht nach oben, leicht nach unten
-		const spreadAngles = [0, -0.25, 0.25];
+		// Hero-spezifische Spread-Winkel
+		let spreadAngles: number[];
+		if (hero.heroId === "smokey_joe") {
+			// Nebel-Bombe: 5 Projektile, breiter Fächer — AoE-Feeling
+			spreadAngles = [-0.6, -0.3, 0, 0.3, 0.6];
+		} else {
+			// Standard (Grillmeister & andere): 3 Projektile leicht diagonal
+			spreadAngles = [0, -0.25, 0.25];
+		}
+
 		for (const vy of spreadAngles) {
 			this.weaponSystem.tryFireImmediate(
 				this.playerEntityId,
@@ -702,10 +718,20 @@ export class GameScene extends Phaser.Scene {
 		}
 
 		// Spieler-Projektile ↔ Gegner
-		// Ein einziger Overlap gegen die Group — robuster als N individuelle Overlaps
-		const playerPool = this.weaponSystem.getPool("projectile_grillmeister");
-		if (playerPool !== undefined) {
-			this.physics.add.overlap(playerPool.getGroup(), this.enemyGroup, (obj1, obj2) => {
+		// M4: Alle Spieler-Pools dynamisch registrieren — jeder Held hat seinen eigenen Pool.
+		// Ausnahme: "projectile_enemy" ist gegnerischer Pool — niemals hier rein.
+		const playerPoolKeys = [
+			"projectile_grillmeister",
+			"projectile_smokey",
+			"projectile_vegan",
+			"projectile_baronin",
+		] as const;
+		for (const poolKey of playerPoolKeys) {
+			const pool = this.weaponSystem.getPool(poolKey);
+			if (pool === undefined) {
+				continue;
+			}
+			this.physics.add.overlap(pool.getGroup(), this.enemyGroup, (obj1, obj2) => {
 				const proj = obj1 as Phaser.Physics.Arcade.Image;
 				const enemySprite = obj2 as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
 				const enemyId = enemySprite.getData("entityId") as number;
@@ -713,7 +739,7 @@ export class GameScene extends Phaser.Scene {
 				if (!proj.active) {
 					return;
 				}
-				const data = playerPool.getData(proj);
+				const data = pool.getData(proj);
 				if (data === undefined) {
 					return;
 				}
@@ -724,9 +750,9 @@ export class GameScene extends Phaser.Scene {
 
 				if (import.meta.env.DEV) {
 					// biome-ignore lint/suspicious/noConsole: Debug-Hit-Nachweis, wird vor Release entfernt
-					console.log("[HIT] Projektil trifft Gegner", enemyId);
+					console.log("[HIT] Projektil trifft Gegner", enemyId, "Pool:", poolKey);
 				}
-				playerPool.recycle(proj);
+				pool.recycle(proj);
 				this.healthSystem.applyDamage(enemyId, data.damage);
 				this.flashEnemyHit(enemySprite);
 			});
@@ -821,10 +847,12 @@ export class GameScene extends Phaser.Scene {
 		this.em.destroy(this.playerEntityId);
 		this.playerEntityId = this.createPlayerEntity(heroId);
 
-		// Spieler-Sprite zurücksetzen
+		// Spieler-Sprite zurücksetzen + Held-Textur wechseln
 		this.player.sprite.setPosition(spawnX, spawnY);
 		this.player.sprite.setVelocity(0, 0);
 		this.player.sprite.setAlpha(1);
+		// M4: Hero-spezifische Animationen aktivieren
+		this.player.switchHero(this, getHeroDefinition(heroId));
 
 		// HP aus neuer Entity lesen und vollständig heilen (neuer Held = volle HP)
 		const health = this.em.getComponent<HealthComponent>(
@@ -846,6 +874,7 @@ export class GameScene extends Phaser.Scene {
 		this.events.emit(UI_EVENTS.HEROES_REMAINING, {
 			count: this.respawnSystem.getRemainingCount(),
 		});
+		this.events.emit(UI_EVENTS.HERO_CHANGED, { heroId });
 	}
 
 	private onGameOver(): void {

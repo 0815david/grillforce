@@ -150,11 +150,11 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 4 — Helden-Roster & Freischalt-System
-**Zieldauer:** ~4 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~4 Wochen | **Status:** `[~] In Bearbeitung`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) | L | `[ ]` | AoE-Stil, Utility |
+| Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) | L | `[x]` | AoE-Stil, Utility; Texture-Keys, hero-spezifische Animationen, 5-Projektil-Nebel-Bombe, dynamischer Projektil-Overlap, im Respawn-Roster |
 | Held "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) | L | `[ ]` | Tank-Stil, Nahkampf |
 | Held "BBQ-Baronin" (Rotisserie-Lanze + Dreh-Angriff) | L | `[ ]` | Beweglich, Spin-Attack |
 | Freischalten durch Level-Abschluss (SaveState) | M | `[ ]` | Achievement triggert Held-Unlock |
