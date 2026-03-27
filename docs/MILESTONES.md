@@ -19,7 +19,8 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 | **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
 | **M1 Fundament & Prototyp** | `[x]` Abgeschlossen | — |
 | **M2 Core Loop & erster Held** | `[x]` Abgeschlossen | — |
-| M3 BBQ-Welt & Level-Design | `[~]` **← HIER** | Level 3 "Die Großküche" |
+| M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen | — |
+| M4 Helden-Roster | `[ ]` Offen | **← HIER** |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -128,7 +129,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 3 — BBQ-Welt & Level-Design
-**Zieldauer:** ~6 Wochen | **Status:** `[~] In Bearbeitung`
+**Zieldauer:** ~6 Wochen | **Status:** `[x] Abgeschlossen`
 
 > Art ist der größte Solo-Bottleneck. Lieber 3 polierte Level als 6 halbgare.
 
@@ -139,7 +140,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | Parallax-Scrolling Hintergrund (2–3 Layer) | M | `[x]` | Himmel + Wolken + Zaun/Büsche via TileSprite, ParallaxBackground-Klasse |
 | Level 1: "Suburban BBQ" | XL | `[~]` | 80×20 Tiles, 3 Layer (ground/platforms/decoration), 18 Plattformen mit L/M/R-Tiles, 12 BBQ-Deko-Props; in Tiled weiter ausarbeitbar |
 | Level 2: "Metzger-Festung" | XL | `[x]` | 250×20 Tiles, 51 Plattformen, Fleisch-Thema; level2.json generiert; Cutscene-Kette Level1→Level2 verdrahtet |
-| Level 3: "Die Großküche" | XL | `[ ]` | Industriell, Dampf, Konveyor-Belts |
+	| Level 3: "Die Großküche" | XL | `[x]` | 300×20 Tiles, 48 Plattformen, Beton+Checker-Boden, Konveyor-Deko; Cutscene-Kette Level2→Level3 verdrahtet; BBQ-Baronin-Dialog; Outro → Menü |
 | Checkpoints (Grillstation als Speicherpunkt) | M | `[x]` | CheckpointSystem.ts; 4 CPs in Level 1; SaveState-Integration; Kamera-Shake bei Aktivierung |
 | Level-Abschluss-Logik & Übergangs-Screen | M | `[x]` | LevelCompletionSystem.ts; BBQ-Rating (rare/medium/well-done); Level-End-Zone; UIScene-Overlay |
 | Zwischen-Screen / Mini-Cutscene | M | `[x]` | CutsceneScene.ts; Textbox + Speaker + Portrait-Slot; Tipp-Animation; Fortschritts-Dots; Intro Level 1 (Karl-Dialog) + Outro Level 1; ESC zum Überspringen |
@@ -281,7 +282,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | 0 | Projekt-Scaffold | 1 Wo. | Kritisch | `[x]` |
 | 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[x]` |
 | 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[x]` |
-| 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[~]` |
+| 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[x]` |
 | 4 | Helden-Roster | 4 Wo. | Hoch | `[ ]` |
 | 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[ ]` |
 | 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[ ]` |

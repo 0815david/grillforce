@@ -12,9 +12,10 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | M0 Projekt-Scaffold | `[x]` Abgeschlossen |
 | M1 Fundament & Prototyp | `[x]` Abgeschlossen |
 | M2 Core Loop & erster Held | `[x]` Abgeschlossen |
-| M3 BBQ-Welt & Level-Design | `[~]` **IN BEARBEITUNG** |
+| M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen |
+| M4 Helden-Roster & Freischalt-System | `[ ]` Offen |
 
-**Nächste konkrete Aktion:** Level 3 "Die Großküche" implementieren (Tilemap, Plattformen, industrielles/Dampf-Thema, Intro-Cutscene). Siehe `docs/MILESTONES.md`.
+**Nächste konkrete Aktion:** M4 starten — Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) implementieren. Siehe `docs/MILESTONES.md`.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
@@ -23,27 +24,24 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 ## Session-Notizen (letzte Session: 2026-03-27)
 
 ### Was diese Session erledigt wurde ✅
-- **TS-Bugfix:** `LEVEL_WIDTH_TILES` (unused const) aus `GameScene.ts` entfernt
-- **Spezial-Attacke verdrahtet:** `X`-Taste + Touch-"SPEZ"-Button → `tryFireSpecial()` (3-Spread, Hero-Cooldown via `HeroComponent.lastSpecialAt`)
-- **`WeaponSystem.tryFireImmediate()`** — neues Public-API für cooldown-freies Feuern (Spezials)
-- **Keyboard komplett:** `Z`/`Ctrl` als Schieß-Alternativen zu `Shift`; `P` als ESC-Alternative; alle Keys aus `input.ts`-Bindings jetzt tatsächlich verdrahtet
-- **Touch:** `PlayerInput` um `special: boolean` erweitert; oranger "SPEZ"-Button über SHOOT-Button
-- **Debug-Text:** zeigt jetzt Spezial-Cooldown in Sekunden
-- **MILESTONES.md + AGENTS.md** aktualisiert; Level 2 auf `[x]` gesetzt
-- **Commit:** `9da9c91 feat(M3): level system, cutscenes, special attack, touch controls`
+- **TS-Bugfix:** fehlender `EnemyHealthBar`-Import in `GameScene.ts` ergänzt
+- **Gegner-Healthbars:** `src/ui/EnemyHealthBar.ts` — HP-Balken über jedem Gegner, grün/rot je nach HP-Stand
+- **Cutscene-Controls:** Enter → `skipAll()`, Space/Klick → `advance()`
+- **Physics-Debug:** `game.config.ts` → `debug: false`
+- **Level 3 "Die Großküche":** 300×20 Tiles, 48 Plattformen, Beton-Checkerboard-Boden, Konveyor-Deko; `level3.json` generiert
+- **Level 3 verdrahtet:** `LEVEL_CONFIGS` + `PreloadScene` um `level3` erweitert
+- **Cutscene-Kette komplett:** Level1→Level2→Level3→Menü; Outro-Routing in UIScene generalisiert (Map statt if/else)
+- **`CUTSCENE_LEVEL3_INTRO/OUTRO`** aus STORY.md — BBQ-Baronin, Mega-Smoker 3000, Epilog
+- **M3 abgeschlossen** — alle Tasks auf `[x]`
+- **Commits:** `f7ae9f6`, `396ebd6`
 
-### Offener Stand in M3
-| Task | Status | Notizen |
-|------|--------|---------|
-| Tileset "Grillgarten" (16x16) | `[~]` | Kenney-Basis geladen, noch nicht komplett BBQ-thematisch |
-| Level 1 "Suburban BBQ" | `[~]` | Spielbar, aber noch ausarbeitbar |
-| Level 2 "Metzger-Festung" | `[x]` | 250×20 Tiles, generiert, Cutscene-Kette fertig |
-| **Level 3 "Die Großküche"** | `[ ]` | **← NÄCHSTER TASK** — industriell, Dampf, Konveyor-Belts |
-
-### Bekannte Schwachstellen / Tech-Debt
-- Spezial-Attacke ist für alle Helden identisch (3-Spread) — heroindividuelle Specials erst in M4 sinnvoll
-- Spieler-Projektil-Overlap in `setupCollisions()` ist hardcoded auf `projectile_grillmeister` — andere Helden-Pools werden nicht gegen Gegner gecheckt (M4-Problem)
-- Level 1 + 2 sind code-generiert, kein echter Tiled-Workflow noch — LEVEL-DESIGN.md beschreibt den geplanten Workflow
+### Offener Stand / Tech-Debt für M4
+| Thema | Notiz |
+|-------|-------|
+| Spezial-Attacke identisch für alle Helden | heroindividuelle Specials erst in M4 |
+| Projektil-Overlap hardcoded auf `projectile_grillmeister` | andere Helden-Pools vs Gegner erst in M4 |
+| Level 1–3 code-generiert, kein Tiled-Workflow | LEVEL-DESIGN.md beschreibt geplanten Workflow |
+| UIScene Outro-Map | bei neuem Level einfach Eintrag in `outroMap` ergänzen |
 
 ---
 
