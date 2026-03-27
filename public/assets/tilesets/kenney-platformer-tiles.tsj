@@ -1,0 +1,15 @@
+{
+  "columns": 18,
+  "image": "kenney-platformer-tiles.png",
+  "imageheight": 1169,
+  "imagewidth": 1169,
+  "margin": 0,
+  "name": "kenney-platformer-tiles",
+  "spacing": 1,
+  "tilecount": 314,
+  "tiledversion": "1.10.0",
+  "tileheight": 64,
+  "tilewidth": 64,
+  "type": "tileset",
+  "version": "1.10"
+}

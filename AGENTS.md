@@ -4,7 +4,7 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 
 ## Wo sind wir gerade — IMMER ZUERST LESEN
 
-**Stand: 2026-03-26**
+**Stand: 2026-03-27**
 
 | Phase | Status |
 |-------|--------|
@@ -12,9 +12,9 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | M0 Projekt-Scaffold | `[x]` Abgeschlossen |
 | M1 Fundament & Prototyp | `[x]` Abgeschlossen |
 | M2 Core Loop & erster Held | `[x]` Abgeschlossen |
-| M3 BBQ-Welt & Level-Design | `[ ]` **NÄCHSTER SCHRITT** |
+| M3 BBQ-Welt & Level-Design | `[~]` **IN BEARBEITUNG** |
 
-**Nächste konkrete Aktion:** `docs/MILESTONES.md` → M3 → ersten Task starten: Art Direction & Farbpalette festlegen.
+**Nächste konkrete Aktion:** Level 3 "Die Großküche" implementieren (Tilemap, Plattformen, industrielles/Dampf-Thema, Intro-Cutscene). Siehe `docs/MILESTONES.md`.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
@@ -74,3 +74,4 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | [AUDIO-GUIDE.md](docs/AUDIO-GUIDE.md) | 35 SFX, 7 Musik-Tracks, Quellen, Lizenzen, Phaser-Integration |
 | [STORY.md](docs/STORY.md) | Narrative, Cutscenes, Boss-Dialoge, Held-Death-Sprüche |
 | [EASTER-EGGS.md](docs/EASTER-EGGS.md) | Versteckte Secrets, Retcon-Map, geheime Achievements |
+| [LEVEL-DESIGN.md](docs/LEVEL-DESIGN.md) | Tiled Map Editor Setup, Tileset-Quellen (CC0), Layer-Konventionen, Export-Workflow |

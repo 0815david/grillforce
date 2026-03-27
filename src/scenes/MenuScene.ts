@@ -1,4 +1,5 @@
 import { SCENE_KEYS } from "@/config/constants";
+import { CUTSCENE_LEVEL1_INTRO } from "@/config/cutscenes";
 import Phaser from "phaser";
 
 /**
@@ -59,8 +60,8 @@ export class MenuScene extends Phaser.Scene {
 		});
 
 		playBtn.on("pointerdown", () => {
-			this.scene.start(SCENE_KEYS.GAME);
-			this.scene.launch(SCENE_KEYS.UI);
+			// CutsceneScene startet GameScene + UIScene nach Abschluss selbst
+			this.scene.start(SCENE_KEYS.CUTSCENE, CUTSCENE_LEVEL1_INTRO);
 		});
 
 		// Version

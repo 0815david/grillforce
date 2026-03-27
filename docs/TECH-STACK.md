@@ -250,6 +250,29 @@ CREATE POLICY "anyone can read" ON highscores FOR SELECT TO anon USING (true);
 
 ---
 
+## Level-Design-Tools
+
+### Tiled Map Editor
+**Rolle:** Level-Editor  
+**Download:** https://www.mapeditor.org/ (kostenlos, Open Source)  
+**Warum:**
+- Phaser versteht das Tiled-JSON-Format nativ
+- Visuelles Platzieren von Tiles statt JSON-Zahlen editieren
+- Layer-System (ground / platforms / decoration / spawns)
+- Objekt-Layer für Spawn-Punkte und Trigger-Zonen
+
+**Alternativen:**
+
+| Alternative | Warum nicht |
+|-------------|-------------|
+| LDtk | Modernere UX, aber kein nativer Phaser-Support — extra Loader nötig |
+| Eigener Editor | Scope Creep — Tiled ist production-ready und kostenlos |
+
+**Workflow:** Datei direkt in `public/assets/tilemaps/` speichern → Vite picked Changes automatisch auf.  
+**Details:** `docs/LEVEL-DESIGN.md`
+
+---
+
 ## Versionierungsstrategie
 
 - **Phaser, Capacitor:** Pinnen auf Minor-Version — keine automatischen Updates

@@ -78,9 +78,11 @@ export class ProjectilePool {
 		}
 		projectile.setPosition(x, y);
 
-		// Körper-Größe: 4x4 px — Pixelart-konform
+		// Körper-Größe: 8×6 px — breiter als die 4×4 Pixel-Darstellung,
+		// damit horizontale Treffer zuverlässig erkannt werden.
 		if (projectile.body instanceof Phaser.Physics.Arcade.Body) {
-			projectile.body.setSize(4, 4);
+			projectile.body.setSize(8, 6);
+			projectile.body.setOffset(4, 5); // zentriert im 16×16 Frame
 			projectile.body.setAllowGravity(false);
 		}
 

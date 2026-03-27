@@ -68,6 +68,36 @@ export class WeaponSystem {
 		return true;
 	}
 
+	/**
+	 * Feuert sofort ein Projektil — ohne WeaponComponent-Cooldown zu prüfen.
+	 * Gedacht für Spezial-Attacken, die ihren eigenen Cooldown (HeroComponent) haben.
+	 *
+	 * @param damage  Überschreibt den Waffen-Schaden (Spezial-Schaden)
+	 * @returns true wenn Projektil gespawnt wurde
+	 */
+	public tryFireImmediate(
+		entityId: number,
+		x: number,
+		y: number,
+		dirX: number,
+		dirY: number,
+		projectileKey: string,
+		damage: number,
+	): boolean {
+		const pool = this.pools.get(projectileKey);
+		if (pool === undefined) {
+			return false;
+		}
+
+		// Speed aus der WeaponComponent holen — Spezial nutzt dieselbe Geschwindigkeit
+		const entity = this.em.get(entityId);
+		const weapon = entity?.getComponent<WeaponComponent>(COMPONENT_TYPES.WEAPON);
+		const speed = weapon?.projectileSpeed ?? 500;
+
+		const projectile = pool.fire(x, y, dirX, dirY, speed, entityId, damage);
+		return projectile !== null;
+	}
+
 	/** Muss jeden Frame aufgerufen werden — recycelt out-of-bounds Projektile. */
 	public update(): void {
 		for (const pool of this.pools.values()) {

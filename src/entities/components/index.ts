@@ -35,13 +35,17 @@ export interface WeaponComponent extends Component {
 	projectileSpeed: number;
 }
 
-export function createWeaponComponent(damage: number, fireRate: number): WeaponComponent {
+export function createWeaponComponent(
+	damage: number,
+	fireRate: number,
+	projectileSpeed = 400,
+): WeaponComponent {
 	return {
 		type: COMPONENT_TYPES.WEAPON,
 		damage,
 		fireRate,
 		lastFiredAt: 0,
-		projectileSpeed: 400,
+		projectileSpeed,
 	};
 }
 

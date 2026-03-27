@@ -13,9 +13,12 @@ export class PreloadScene extends Phaser.Scene {
 	public preload(): void {
 		this.createLoadingBar();
 
-		// Assets werden hier in späteren Meilensteinen geladen.
-		// Beispiel:
-		// this.load.spritesheet("grillmeister", "assets/sprites/grillmeister.png", { ... });
+		// Tileset (Kenney New Platformer Pack, CC0)
+		this.load.image("kenney-platformer-tiles", "assets/tilesets/kenney-platformer-tiles.png");
+
+		// Tilemaps
+		this.load.tilemapTiledJSON("level1", "assets/tilemaps/level1.json");
+		this.load.tilemapTiledJSON("level2", "assets/tilemaps/level2.json");
 	}
 
 	public create(): void {

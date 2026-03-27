@@ -7,6 +7,7 @@ export interface PlayerInput {
 	jump: boolean;
 	duck: boolean;
 	shoot: boolean;
+	special: boolean;
 }
 
 /** Global event key — UIScene publiziert, GameScene konsumiert */
@@ -57,6 +58,8 @@ export class TouchControls {
 	private readonly scene: Phaser.Scene;
 
 	private shootDown = false;
+	private specialDown = false;
+	private destroyed = false;
 
 	public readonly active: boolean;
 
@@ -108,9 +111,17 @@ export class TouchControls {
 			this.shootDown = down;
 		});
 
+		// ── SPECIAL-Button — rechts unten, über SHOOT ────────────────────────────
+		const specialX = width - MARGIN - BTN_RADIUS;
+		const specialY = height - MARGIN - BTN_RADIUS * 3;
+
+		this.makeButton(scene, specialX, specialY, "SPEZ", 0xff8800, (down) => {
+			this.specialDown = down;
+		});
+
 		// Jeden Frame den Input-State publizieren
 		scene.events.on("update", this.publishInput, this);
-		scene.events.once("shutdown", this.destroy, this);
+		// Kein shutdown-Listener hier — UIScene ist verantwortlich für destroy()
 	}
 
 	public getInput(): PlayerInput {
@@ -120,10 +131,15 @@ export class TouchControls {
 			jump: this.joystickCursors.up?.isDown ?? false,
 			duck: this.joystickCursors.down?.isDown ?? false,
 			shoot: this.shootDown,
+			special: this.specialDown,
 		};
 	}
 
 	public destroy(): void {
+		if (this.destroyed) {
+			return;
+		}
+		this.destroyed = true;
 		this.scene.events.off("update", this.publishInput, this);
 		this.joystick.destroy();
 	}

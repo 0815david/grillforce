@@ -1,4 +1,4 @@
-import { CapacitorConfig } from "@capacitor/cli";
+import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
 	appId: "de.grillforce.game",
@@ -12,6 +12,9 @@ const config: CapacitorConfig = {
 	plugins: {
 		SplashScreen: {
 			launchShowDuration: 0,
+		},
+		ScreenOrientation: {
+			default: "landscape",
 		},
 	},
 };

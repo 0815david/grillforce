@@ -1,4 +1,5 @@
 import { BootScene } from "@/scenes/BootScene";
+import { CutsceneScene } from "@/scenes/CutsceneScene";
 import { GameScene } from "@/scenes/GameScene";
 import { MenuScene } from "@/scenes/MenuScene";
 import { PreloadScene } from "@/scenes/PreloadScene";
@@ -21,11 +22,11 @@ export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,
 	},
-	scene: [BootScene, PreloadScene, MenuScene, GameScene, UIScene],
+	scene: [BootScene, PreloadScene, MenuScene, GameScene, UIScene, CutsceneScene],
 	render: {
-		pixelArt: true,
-		antialias: false,
-		antialiasGL: false,
+		pixelArt: false,
+		antialias: true,
+		antialiasGL: true,
 	},
 	input: {
 		activePointers: 3,

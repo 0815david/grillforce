@@ -5,6 +5,7 @@ export const SCENE_KEYS = {
 	MENU: "MenuScene",
 	GAME: "GameScene",
 	UI: "UIScene",
+	CUTSCENE: "CutsceneScene",
 } as const;
 
 export type SceneKey = (typeof SCENE_KEYS)[keyof typeof SCENE_KEYS];
@@ -59,3 +60,48 @@ export const DEPTH = {
 	PARTICLES: 35,
 	UI: 100,
 } as const;
+
+/**
+ * Events die GameScene via scene.events an UIScene sendet.
+ * UIScene lauscht darauf um HUD zu aktualisieren.
+ */
+export const UI_EVENTS = {
+	/** Payload: { entityId: number, hp: number, maxHp: number } */
+	HP_CHANGED: "ui:hp_changed",
+	/** Payload: { heroId: HeroId } */
+	HERO_CHANGED: "ui:hero_changed",
+	/** Payload: { count: number } */
+	HEROES_REMAINING: "ui:heroes_remaining",
+	/** Payload: LevelCompletePayload */
+	LEVEL_COMPLETE: "ui:level_complete",
+} as const;
+
+export interface LevelCompletePayload {
+	levelId: string;
+	rating: import("@/save/SaveState").BbqRating;
+	enemiesKilled: number;
+	deaths: number;
+	timeSeconds: number;
+}
+
+/** Eine einzelne Textzeile in einer Cutscene */
+export interface CutsceneLine {
+	/** Wer spricht — leer = Erzähler-Text ohne Portrait */
+	speaker: string;
+	text: string;
+	/** Optional: Portrait-Textur-Key (muss in PreloadScene geladen sein) */
+	portrait?: string;
+}
+
+/**
+ * Payload für CutsceneScene.
+ * Nach Abschluss wird `nextScene` gestartet (mit optionalem `nextSceneData`).
+ * `launchScenes` werden zusätzlich via `scene.launch()` gestartet (parallel).
+ */
+export interface CutscenePayload {
+	lines: CutsceneLine[];
+	nextScene: SceneKey;
+	nextSceneData?: Record<string, unknown>;
+	/** Szenen die parallel zur nextScene gestartet werden (z.B. UIScene) */
+	launchScenes?: SceneKey[];
+}

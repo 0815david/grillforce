@@ -19,7 +19,7 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 | **M0 Projekt-Scaffold** | `[x]` Abgeschlossen | — |
 | **M1 Fundament & Prototyp** | `[x]` Abgeschlossen | — |
 | **M2 Core Loop & erster Held** | `[x]` Abgeschlossen | — |
-| M3 BBQ-Welt & Level-Design | `[ ]` **← HIER** | Art Direction & Farbpalette festlegen |
+| M3 BBQ-Welt & Level-Design | `[~]` **← HIER** | Level 3 "Die Großküche" |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -135,14 +135,14 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
 | Art Direction & Farbpalette festlegen | M | `[x]` | Palette in GAME-DESIGN.md — Warm & grillig, Vorstadt-Garten, max. 32 Farben |
-| Tileset "Grillgarten" erstellen (16x16) | XL | `[ ]` | ~3 Wochen reine Pixel-Art-Arbeit |
+| Tileset "Grillgarten" erstellen (16x16) | XL | `[~]` | Kenney New Platformer Pack (CC0) als Basis geladen; level1.json mit ground + platforms + decoration-Layer (18 Plattformen, 12 Deko-Props); Tiled-kompatibel |
 | Parallax-Scrolling Hintergrund (2–3 Layer) | M | `[x]` | Himmel + Wolken + Zaun/Büsche via TileSprite, ParallaxBackground-Klasse |
-| Level 1: "Suburban BBQ" | XL | `[ ]` | Tutorial-Zone, flach, viele Grills |
-| Level 2: "Metzger-Festung" | XL | `[ ]` | Vertikal, Plattformen, Fleisch-Thema |
+| Level 1: "Suburban BBQ" | XL | `[~]` | 80×20 Tiles, 3 Layer (ground/platforms/decoration), 18 Plattformen mit L/M/R-Tiles, 12 BBQ-Deko-Props; in Tiled weiter ausarbeitbar |
+| Level 2: "Metzger-Festung" | XL | `[x]` | 250×20 Tiles, 51 Plattformen, Fleisch-Thema; level2.json generiert; Cutscene-Kette Level1→Level2 verdrahtet |
 | Level 3: "Die Großküche" | XL | `[ ]` | Industriell, Dampf, Konveyor-Belts |
-| Checkpoints (Grillstation als Speicherpunkt) | M | `[ ]` | Visuell deutlich, speichert in SaveState |
-| Level-Abschluss-Logik & Übergangs-Screen | M | `[ ]` | Score-Berechnung, BBQ-Rating anzeigen |
-| Zwischen-Screen / Mini-Cutscene | M | `[ ]` | Textbox + Charakter-Portrait reicht |
+| Checkpoints (Grillstation als Speicherpunkt) | M | `[x]` | CheckpointSystem.ts; 4 CPs in Level 1; SaveState-Integration; Kamera-Shake bei Aktivierung |
+| Level-Abschluss-Logik & Übergangs-Screen | M | `[x]` | LevelCompletionSystem.ts; BBQ-Rating (rare/medium/well-done); Level-End-Zone; UIScene-Overlay |
+| Zwischen-Screen / Mini-Cutscene | M | `[x]` | CutsceneScene.ts; Textbox + Speaker + Portrait-Slot; Tipp-Animation; Fortschritts-Dots; Intro Level 1 (Karl-Dialog) + Outro Level 1; ESC zum Überspringen |
 
 **Abgeschlossen wenn:** 3 vollständige, spielbare Level mit Atmosphäre und funktionierender Abschluss-Logik.
 
@@ -191,7 +191,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 |------|---------|--------|---------|
 | Virtual Joystick (Links: Bewegung) | M | `[ ]` | `phaser3-rex-plugins` VirtualJoystick |
 | Action-Buttons (Rechts: Springen, Schießen, Spezial) | M | `[ ]` | Transparent, Touch-Target min. 44px |
-| Landscape-Only Lock Android | S | `[ ]` | `capacitor.config.ts` + AndroidManifest |
+| Landscape-Only Lock Android | S | `[x]` | `sensorLandscape` in AndroidManifest + ScreenOrientation-Plugin in capacitor.config.ts |
 | Responsive Canvas-Scaling | M | `[ ]` | Phaser `ScaleManager`, Letterbox-Modus |
 | Haptic Feedback bei Treffern/Explosionen | S | `[ ]` | `@capacitor/haptics` |
 | Pause-Menü (In-Game) | M | `[ ]` | Sound-Toggle, Controls-Hint, Quit |
@@ -281,7 +281,7 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | 0 | Projekt-Scaffold | 1 Wo. | Kritisch | `[x]` |
 | 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[x]` |
 | 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[x]` |
-| 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[ ]` |
+| 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[~]` |
 | 4 | Helden-Roster | 4 Wo. | Hoch | `[ ]` |
 | 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[ ]` |
 | 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[ ]` |

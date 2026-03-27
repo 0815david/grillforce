@@ -1,6 +1,11 @@
 import type { EntityManager } from "@/entities/EntityManager";
 import { COMPONENT_TYPES } from "@/entities/components/index";
-import type { AIComponent, HealthComponent, MovementComponent } from "@/entities/components/index";
+import type {
+	AIComponent,
+	HealthComponent,
+	MovementComponent,
+	WeaponComponent,
+} from "@/entities/components/index";
 import { HEALTH_EVENTS } from "@/entities/systems/HealthSystem";
 import type { HealthSystem } from "@/entities/systems/HealthSystem";
 import type { IEventEmitter } from "@/entities/systems/IEventEmitter";
@@ -17,12 +22,17 @@ import type Phaser from "phaser";
  *   * → [hp <= 0] → dead
  *
  * Kein Pathfinding — simples Richtungs-Targeting (BroForce-Style).
+ * Abgrund-Erkennung via hasTileBelow-Callback (entkoppelt von Phaser-Tilemap).
  */
+
+/** Prüft ob an (x, y) Boden vorhanden ist — wird von GameScene bereitgestellt. */
+export type HasTileBelowFn = (x: number, y: number) => boolean;
 export class AISystem {
 	public constructor(
 		private readonly em: EntityManager,
 		private readonly healthSystem: HealthSystem,
 		private readonly events: IEventEmitter,
+		private readonly hasTileBelow: HasTileBelowFn,
 	) {
 		// Wenn eine Entity stirbt: auf dead-State setzen
 		this.events.on(HEALTH_EVENTS.DIED, ({ entityId }: { entityId: number }) => {
@@ -45,7 +55,7 @@ export class AISystem {
 	 * @param playerY    Spieler-Y in World-Koordinaten
 	 * @param playerEntityId  Entity-ID des Spielers (für Schadensanwendung)
 	 * @param now        scene.time.now
-	 * @param pool       Projektil-Pool (Gegner schießen zurück — optional)
+	 * @param pools      Alle verfügbaren Projektil-Pools — Gegner wählen selbst basierend auf WeaponComponent
 	 */
 	public update(
 		sprites: ReadonlyMap<number, Phaser.Types.Physics.Arcade.SpriteWithDynamicBody>,
@@ -53,7 +63,7 @@ export class AISystem {
 		playerY: number,
 		playerEntityId: number,
 		now: number,
-		pool?: ProjectilePool,
+		pools: ReadonlyMap<string, ProjectilePool>,
 	): void {
 		const aiEntities = this.em.query(COMPONENT_TYPES.AI, COMPONENT_TYPES.HEALTH);
 
@@ -61,11 +71,15 @@ export class AISystem {
 			const ai = entity.getComponent<AIComponent>(COMPONENT_TYPES.AI);
 			const health = entity.getComponent<HealthComponent>(COMPONENT_TYPES.HEALTH);
 			const movement = entity.getComponent<MovementComponent>(COMPONENT_TYPES.MOVEMENT);
+			const weapon = entity.getComponent<WeaponComponent>(COMPONENT_TYPES.WEAPON);
 			const sprite = sprites.get(entity.id);
 
 			if (ai === undefined || health === undefined || sprite === undefined) {
 				continue;
 			}
+
+			// Gegner mit WeaponComponent sind Fernkämpfer — passenden Pool heraussuchen
+			const pool = weapon !== undefined ? pools.get("projectile_enemy") : undefined;
 
 			if (ai.state === "dead") {
 				sprite.setVelocityX(0);
@@ -127,13 +141,18 @@ export class AISystem {
 		const leftBound = ai.patrolOriginX - ai.patrolRadius;
 		const rightBound = ai.patrolOriginX + ai.patrolRadius;
 
-		sprite.setVelocityX(ai.patrolDirection * (speed * 0.5));
+		// Abgrund-Sensor: 12px vor dem Sprite, 20px unterhalb des Mittelpunkts
+		const sensorX = sprite.x + ai.patrolDirection * 12;
+		const sensorY = sprite.y + 20;
+		const edgeAhead = !this.hasTileBelow(sensorX, sensorY);
 
-		if (sprite.x <= leftBound) {
+		if (edgeAhead || sprite.x <= leftBound) {
 			ai.patrolDirection = 1;
 		} else if (sprite.x >= rightBound) {
 			ai.patrolDirection = -1;
 		}
+
+		sprite.setVelocityX(ai.patrolDirection * (speed * 0.5));
 	}
 
 	private updateChase(
@@ -148,6 +167,16 @@ export class AISystem {
 			return;
 		}
 		const dir = dx > 0 ? 1 : -1;
+
+		// Abgrund-Sensor: vor dem Sprite in Chase-Richtung prüfen
+		const sensorX = sprite.x + dir * 12;
+		const sensorY = sprite.y + 20;
+		if (!this.hasTileBelow(sensorX, sensorY)) {
+			// Grube voraus — stoppen statt reinfallen
+			sprite.setVelocityX(0);
+			return;
+		}
+
 		sprite.setVelocityX(dir * speed);
 	}
 

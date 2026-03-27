@@ -75,38 +75,44 @@ describe("RespawnSystem", () => {
 		expect(payload.spawnY).toBe(200);
 	});
 
-	it("emittet GAME_OVER wenn alle Helden tot sind", () => {
-		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0);
+	it("emittet GAME_OVER wenn alle Leben aufgebraucht sind", () => {
+		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0, 3);
 		const gameOverSpy = vi.fn();
+		const spawnedSpy = vi.fn();
 		events.on(RESPAWN_EVENTS.GAME_OVER, gameOverSpy);
+		events.on(RESPAWN_EVENTS.HERO_SPAWNED, spawnedSpy);
 
-		rs.onCurrentHeroDied();
+		rs.onCurrentHeroDied(); // Leben: 2 → HERO_SPAWNED
+		rs.onCurrentHeroDied(); // Leben: 1 → HERO_SPAWNED
+		rs.onCurrentHeroDied(); // Leben: 0 → GAME_OVER
 
 		expect(gameOverSpy).toHaveBeenCalledOnce();
+		expect(spawnedSpy).toHaveBeenCalledTimes(2);
 	});
 
-	it("getRemainingCount() gibt verbleibende Anzahl zurück", () => {
+	it("getRemainingCount() gibt verbleibende Leben zurück", () => {
 		const rs = new RespawnSystem(
 			events,
 			[HERO_IDS.GRILLMEISTER, HERO_IDS.SMOKEY_JOE, HERO_IDS.BBQ_BARONIN],
 			0,
 			0,
+			3,
 		);
 		expect(rs.getRemainingCount()).toBe(3);
 		rs.onCurrentHeroDied();
 		expect(rs.getRemainingCount()).toBe(2);
 	});
 
-	it("addHero() fügt Held hinzu", () => {
-		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0);
+	it("addHero() fügt Held hinzu und erhöht nicht die Leben", () => {
+		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0, 5);
 		rs.addHero(HERO_IDS.SMOKEY_JOE);
-		expect(rs.getRemainingCount()).toBe(2);
+		expect(rs.getRemainingCount()).toBe(5); // Leben unverändert
 	});
 
 	it("addHero() fügt keinen Duplikat-Helden hinzu", () => {
-		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0);
+		const rs = new RespawnSystem(events, [HERO_IDS.GRILLMEISTER], 0, 0, 5);
 		rs.addHero(HERO_IDS.GRILLMEISTER);
-		expect(rs.getRemainingCount()).toBe(1);
+		expect(rs.getRemainingCount()).toBe(5);
 	});
 
 	it("setSpawnPoint() aktualisiert den Spawn-Punkt", () => {

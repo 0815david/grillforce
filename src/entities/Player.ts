@@ -20,9 +20,8 @@ export class Player {
 		this.sprite = scene.physics.add.sprite(x, y, "player_idle", 0);
 		this.sprite.setCollideWorldBounds(true);
 		this.sprite.setGravityY(0); // Gravitation kommt von der Arcade-Physics-World
-		this.sprite.body.setSize(12, 14); // Hitbox etwas kleiner als Sprite
-		this.sprite.body.setOffset(2, 2);
-		this.sprite.setScale(2); // 16x16 → 32x32 auf Screen (besser sichtbar in M1)
+		this.sprite.body.setSize(36, 42); // Hitbox ~75% der 48px-Textur
+		this.sprite.body.setOffset(6, 4);
 
 		this.registerAnimations(scene);
 	}
