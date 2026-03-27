@@ -535,9 +535,10 @@ export class GameScene extends Phaser.Scene {
 		sprite.setDepth(DEPTH.ENEMIES);
 		sprite.setCollideWorldBounds(true);
 		sprite.setScale(SPRITE_SCALE);
-		// Hitbox im Textur-Koordinatenraum (48px-Basis), skaliert auf ~80% der visuellen Größe
-		sprite.body.setSize(19, 20);
-		sprite.body.setOffset(3, 2);
+		// Hitbox im unskalierten Textur-Koordinatenraum (48px-Basis) — Phaser multipliziert intern mit SPRITE_SCALE.
+		// ~80% der Textur → 38×40, zentriert: offset (5, 4)
+		sprite.body.setSize(38, 40);
+		sprite.body.setOffset(5, 4);
 
 		// Kollision mit Boden
 		if (this.groundLayer !== null) {

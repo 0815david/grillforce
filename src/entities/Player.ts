@@ -21,9 +21,11 @@ export class Player {
 		this.sprite.setCollideWorldBounds(true);
 		this.sprite.setGravityY(0); // Gravitation kommt von der Arcade-Physics-World
 		this.sprite.setScale(SPRITE_SCALE);
-		// Hitbox im Textur-Koordinatenraum (48px-Basis), entspricht ~75% der skalierten Größe
-		this.sprite.body.setSize(18, 21);
-		this.sprite.body.setOffset(3, 2);
+		// setSize/setOffset arbeiten im unskalierten Textur-Koordinatenraum (48px-Basis).
+		// Der Physics-Body wird intern mit SPRITE_SCALE multipliziert.
+		// ~75% der Textur → 36×42, zentriert: offset (6, 4)
+		this.sprite.body.setSize(36, 42);
+		this.sprite.body.setOffset(6, 4);
 
 		this.registerAnimations(scene);
 	}
