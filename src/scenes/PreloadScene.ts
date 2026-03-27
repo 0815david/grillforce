@@ -19,6 +19,7 @@ export class PreloadScene extends Phaser.Scene {
 		// Tilemaps
 		this.load.tilemapTiledJSON("level1", "assets/tilemaps/level1.json");
 		this.load.tilemapTiledJSON("level2", "assets/tilemaps/level2.json");
+		this.load.tilemapTiledJSON("level3", "assets/tilemaps/level3.json");
 	}
 
 	public create(): void {

@@ -1,6 +1,10 @@
 import { DEPTH, SCENE_KEYS, UI_EVENTS } from "@/config/constants";
 import type { LevelCompletePayload } from "@/config/constants";
-import { CUTSCENE_LEVEL1_OUTRO, CUTSCENE_LEVEL2_OUTRO } from "@/config/cutscenes";
+import {
+	CUTSCENE_LEVEL1_OUTRO,
+	CUTSCENE_LEVEL2_OUTRO,
+	CUTSCENE_LEVEL3_OUTRO,
+} from "@/config/cutscenes";
 import { TouchControls } from "@/input/TouchControls";
 import type { BbqRating } from "@/save/SaveState";
 import Phaser from "phaser";
@@ -199,7 +203,12 @@ export class UIScene extends Phaser.Scene {
 			overlay.destroy();
 			this.scene.stop(SCENE_KEYS.GAME);
 			this.scene.stop(SCENE_KEYS.UI);
-			const outro = payload.levelId === "level2" ? CUTSCENE_LEVEL2_OUTRO : CUTSCENE_LEVEL1_OUTRO;
+			const outroMap: Record<string, typeof CUTSCENE_LEVEL1_OUTRO> = {
+				level1: CUTSCENE_LEVEL1_OUTRO,
+				level2: CUTSCENE_LEVEL2_OUTRO,
+				level3: CUTSCENE_LEVEL3_OUTRO,
+			};
+			const outro = outroMap[payload.levelId] ?? CUTSCENE_LEVEL1_OUTRO;
 			this.scene.start(SCENE_KEYS.CUTSCENE, outro);
 		});
 

@@ -51,6 +51,7 @@ interface LevelConfig {
 const LEVEL_CONFIGS: Record<string, LevelConfig> = {
 	level1: { id: "level1", tilemapKey: "level1", widthTiles: 200 },
 	level2: { id: "level2", tilemapKey: "level2", widthTiles: 250 },
+	level3: { id: "level3", tilemapKey: "level3", widthTiles: 300 },
 };
 
 /** Map: entityId → Phaser-Sprite (für AI-System) */

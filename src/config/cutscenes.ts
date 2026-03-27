@@ -8,6 +8,8 @@ import { SCENE_KEYS } from "@/config/constants";
  * Abschluss Level 1 → CUTSCENE_LEVEL1_OUTRO  (nach Level-Complete-Overlay)
  * Einstieg Level 2  → CUTSCENE_LEVEL2_INTRO
  * Abschluss Level 2 → CUTSCENE_LEVEL2_OUTRO
+ * Einstieg Level 3  → CUTSCENE_LEVEL3_INTRO
+ * Abschluss Level 3 → CUTSCENE_LEVEL3_OUTRO
  *
  * Dialoge aus STORY.md — maximal 2-3 Zeilen pro Beat, absurd-trocken.
  */
@@ -72,6 +74,30 @@ export const CUTSCENE_LEVEL2_INTRO: CutscenePayload = {
 	],
 };
 
+export const CUTSCENE_LEVEL3_INTRO: CutscenePayload = {
+	nextScene: SCENE_KEYS.GAME,
+	nextSceneData: { levelId: "level3" },
+	launchScenes: [SCENE_KEYS.UI],
+	lines: [
+		{
+			speaker: "",
+			text: "MEGA-SMOKER 3000 — INITIALISIERUNG ABGESCHLOSSEN\nZIEL: GRILLFORCE\nPROGNOSE: 100% ERFOLGSWAHRSCHEINLICHKEIT",
+		},
+		{
+			speaker: "BBQ-BARONIN",
+			text: "Hundert Prozent.",
+		},
+		{
+			speaker: "",
+			text: "Sie lädt die Rotisserie-Lanze.",
+		},
+		{
+			speaker: "BBQ-BARONIN",
+			text: "Wie erfrischend optimistisch.",
+		},
+	],
+};
+
 export const CUTSCENE_LEVEL1_OUTRO: CutscenePayload = {
 	nextScene: SCENE_KEYS.CUTSCENE,
 	// nextSceneData enthält den kompletten Payload für CUTSCENE_LEVEL2_INTRO
@@ -98,7 +124,8 @@ export const CUTSCENE_LEVEL1_OUTRO: CutscenePayload = {
 };
 
 export const CUTSCENE_LEVEL2_OUTRO: CutscenePayload = {
-	nextScene: SCENE_KEYS.MENU,
+	nextScene: SCENE_KEYS.CUTSCENE,
+	nextSceneData: CUTSCENE_LEVEL3_INTRO as unknown as Record<string, unknown>,
 	lines: [
 		{
 			speaker: "",
@@ -114,7 +141,33 @@ export const CUTSCENE_LEVEL2_OUTRO: CutscenePayload = {
 		},
 		{
 			speaker: "",
-			text: "Die GrillForce grillte weiter. Weil das war, was sie taten.",
+			text: "Auf einer Kiste: das Logo von Primus Foods International.\nDasselbe Logo wie auf Karls Gasflaschen.",
+		},
+	],
+};
+
+export const CUTSCENE_LEVEL3_OUTRO: CutscenePayload = {
+	nextScene: SCENE_KEYS.MENU,
+	lines: [
+		{
+			speaker: "",
+			text: "KRITISCHER SYSTEMFEHLER\nBBQ-AUTHENTIZITÄTSWERT: UNBEGRENZT\n...",
+		},
+		{
+			speaker: "",
+			text: "Der Mega-Smoker beginnt zu schmoren.\nDann riecht es nach BBQ.",
+		},
+		{
+			speaker: "",
+			text: "Karl sitzt am Tisch. Einer der Metzger-Lehrlinge\nträgt jetzt eine Grillschürze.",
+		},
+		{
+			speaker: "",
+			text: "Der Grill brennt seit 1987 ohne Unterbrechung.\nEr wird es weiter tun.",
+		},
+		{
+			speaker: "",
+			text: "ENDE\n\nDanke, dass du dabei warst.",
 		},
 	],
 };
