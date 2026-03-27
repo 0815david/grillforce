@@ -20,6 +20,33 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 
 ---
 
+## Session-Notizen (letzte Session: 2026-03-27)
+
+### Was diese Session erledigt wurde ✅
+- **TS-Bugfix:** `LEVEL_WIDTH_TILES` (unused const) aus `GameScene.ts` entfernt
+- **Spezial-Attacke verdrahtet:** `X`-Taste + Touch-"SPEZ"-Button → `tryFireSpecial()` (3-Spread, Hero-Cooldown via `HeroComponent.lastSpecialAt`)
+- **`WeaponSystem.tryFireImmediate()`** — neues Public-API für cooldown-freies Feuern (Spezials)
+- **Keyboard komplett:** `Z`/`Ctrl` als Schieß-Alternativen zu `Shift`; `P` als ESC-Alternative; alle Keys aus `input.ts`-Bindings jetzt tatsächlich verdrahtet
+- **Touch:** `PlayerInput` um `special: boolean` erweitert; oranger "SPEZ"-Button über SHOOT-Button
+- **Debug-Text:** zeigt jetzt Spezial-Cooldown in Sekunden
+- **MILESTONES.md + AGENTS.md** aktualisiert; Level 2 auf `[x]` gesetzt
+- **Commit:** `9da9c91 feat(M3): level system, cutscenes, special attack, touch controls`
+
+### Offener Stand in M3
+| Task | Status | Notizen |
+|------|--------|---------|
+| Tileset "Grillgarten" (16x16) | `[~]` | Kenney-Basis geladen, noch nicht komplett BBQ-thematisch |
+| Level 1 "Suburban BBQ" | `[~]` | Spielbar, aber noch ausarbeitbar |
+| Level 2 "Metzger-Festung" | `[x]` | 250×20 Tiles, generiert, Cutscene-Kette fertig |
+| **Level 3 "Die Großküche"** | `[ ]` | **← NÄCHSTER TASK** — industriell, Dampf, Konveyor-Belts |
+
+### Bekannte Schwachstellen / Tech-Debt
+- Spezial-Attacke ist für alle Helden identisch (3-Spread) — heroindividuelle Specials erst in M4 sinnvoll
+- Spieler-Projektil-Overlap in `setupCollisions()` ist hardcoded auf `projectile_grillmeister` — andere Helden-Pools werden nicht gegen Gegner gecheckt (M4-Problem)
+- Level 1 + 2 sind code-generiert, kein echter Tiled-Workflow noch — LEVEL-DESIGN.md beschreibt den geplanten Workflow
+
+---
+
 ## Status-Tracking-Protokoll (Pflicht)
 
 **Am Ende jeder Session — oder wenn ein Task / Meilenstein abgeschlossen wird:**
