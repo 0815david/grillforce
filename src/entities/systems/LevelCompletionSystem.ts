@@ -1,8 +1,19 @@
 import type { LevelCompletePayload } from "@/config/constants";
-import { UI_EVENTS } from "@/config/constants";
+import { HERO_IDS, UI_EVENTS } from "@/config/constants";
+import type { HeroId } from "@/config/constants";
 import { SaveManager } from "@/save/SaveManager";
 import type { BbqRating } from "@/save/SaveState";
 import type Phaser from "phaser";
+
+/**
+ * Welcher Held wird nach Abschluss eines Levels freigeschaltet.
+ * Grillmeister ist von Anfang an verfügbar (DEFAULT_SAVE_STATE).
+ */
+const LEVEL_UNLOCK: Readonly<Record<string, HeroId>> = {
+	level1: HERO_IDS.SMOKEY_JOE,
+	level2: HERO_IDS.VEGANE_BEDROHUNG,
+	level3: HERO_IDS.BBQ_BARONIN,
+} as const;
 
 /**
  * Berechnet BBQ-Rating anhand von Spielleistung.
@@ -97,6 +108,15 @@ export class LevelCompletionSystem {
 				existingRating === null ||
 				ratingOrder.indexOf(rating) > ratingOrder.indexOf(existingRating);
 
+			// Held freischalten wenn dieser Level einen Unlock hat
+			const heroToUnlock = LEVEL_UNLOCK[this.levelId];
+			const alreadyUnlocked =
+				heroToUnlock === undefined || state.heroes.unlockedHeroes.includes(heroToUnlock);
+			const newUnlockedHeroes =
+				alreadyUnlocked || heroToUnlock === undefined
+					? state.heroes.unlockedHeroes
+					: [...state.heroes.unlockedHeroes, heroToUnlock];
+
 			const updated = {
 				...state,
 				progress: {
@@ -108,6 +128,10 @@ export class LevelCompletionSystem {
 						...state.progress.bbqRatings,
 						[this.levelId]: newRatingBetter ? rating : existingRating,
 					},
+				},
+				heroes: {
+					...state.heroes,
+					unlockedHeroes: newUnlockedHeroes,
 				},
 			};
 			return this.saveManager.save(updated);

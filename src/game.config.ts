@@ -1,6 +1,7 @@
 import { BootScene } from "@/scenes/BootScene";
 import { CutsceneScene } from "@/scenes/CutsceneScene";
 import { GameScene } from "@/scenes/GameScene";
+import { HeroSelectScene } from "@/scenes/HeroSelectScene";
 import { MenuScene } from "@/scenes/MenuScene";
 import { PreloadScene } from "@/scenes/PreloadScene";
 import { UIScene } from "@/scenes/UIScene";
@@ -22,7 +23,7 @@ export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,
 	},
-	scene: [BootScene, PreloadScene, MenuScene, GameScene, UIScene, CutsceneScene],
+	scene: [BootScene, PreloadScene, MenuScene, HeroSelectScene, GameScene, UIScene, CutsceneScene],
 	render: {
 		pixelArt: false,
 		antialias: true,

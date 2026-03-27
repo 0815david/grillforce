@@ -888,4 +888,186 @@ export function createProjectileTextures(scene: Phaser.Scene): void {
 		ctx.fillText("!", 24, 38);
 	});
 	registerTexture(scene, "object_gascan", gascanCanvas, FRAME_W, FRAME_H);
+
+	// Explodierendes Fass (rotes Ölfass mit Flammen-Symbol)
+	const barrelCanvas = createSpritesheet(1, (ctx) => {
+		// Fass-Körper (rotes Stahlfass)
+		const barrelGrad = ctx.createLinearGradient(8, 0, 40, 0);
+		barrelGrad.addColorStop(0, "#b71c1c");
+		barrelGrad.addColorStop(0.35, "#ef5350");
+		barrelGrad.addColorStop(1, "#7f0000");
+		ctx.fillStyle = barrelGrad;
+		roundRect(ctx, 8, 6, 32, 38, 5);
+		ctx.fill();
+		ctx.strokeStyle = "#7f0000";
+		ctx.lineWidth = 1.5;
+		roundRect(ctx, 8, 6, 32, 38, 5);
+		ctx.stroke();
+
+		// Metallringe (oben + unten + Mitte)
+		ctx.fillStyle = "#9e9e9e";
+		for (const ry of [9, 24, 39]) {
+			roundRect(ctx, 6, ry, 36, 4, 1);
+			ctx.fill();
+		}
+		ctx.strokeStyle = "#616161";
+		ctx.lineWidth = 0.5;
+		for (const ry of [9, 24, 39]) {
+			roundRect(ctx, 6, ry, 36, 4, 1);
+			ctx.stroke();
+		}
+
+		// Flammen-Warnsymbol (oben auf dem Fass)
+		ctx.fillStyle = "#ff6d00";
+		// Flamme links
+		ctx.beginPath();
+		ctx.moveTo(17, 22);
+		ctx.quadraticCurveTo(14, 16, 18, 13);
+		ctx.quadraticCurveTo(17, 18, 20, 16);
+		ctx.quadraticCurveTo(20, 12, 23, 10);
+		ctx.quadraticCurveTo(22, 16, 25, 14);
+		ctx.quadraticCurveTo(28, 10, 27, 15);
+		ctx.quadraticCurveTo(30, 12, 29, 17);
+		ctx.quadraticCurveTo(31, 22, 24, 23);
+		ctx.closePath();
+		ctx.fill();
+
+		// Innere Flamme (gelb)
+		ctx.fillStyle = "#ffcc00";
+		ctx.beginPath();
+		ctx.moveTo(20, 22);
+		ctx.quadraticCurveTo(18, 18, 21, 15);
+		ctx.quadraticCurveTo(21, 18, 23, 16);
+		ctx.quadraticCurveTo(25, 13, 24, 17);
+		ctx.quadraticCurveTo(26, 22, 23, 22);
+		ctx.closePath();
+		ctx.fill();
+
+		// Deckel oben
+		ctx.fillStyle = "#757575";
+		roundRect(ctx, 10, 4, 28, 5, 2);
+		ctx.fill();
+		ctx.strokeStyle = "#424242";
+		ctx.lineWidth = 1;
+		roundRect(ctx, 10, 4, 28, 5, 2);
+		ctx.stroke();
+	});
+	registerTexture(scene, "barrel", barrelCanvas, FRAME_W, FRAME_H);
+
+	// ─── Biene (schmal — passt in ~24px Breite bei SPRITE_SCALE 0.5) ────────
+	// 2 Frames: Flügel oben / Flügel seitlich — ergibt Flatter-Animation.
+	// Gesamte Zeichnung in 26px horizontaler Breite zentriert (cx=24),
+	// damit die Biene nach Scale (0.5) nur ~13px breit wirkt.
+	const beeCanvas = createSpritesheet(2, (ctx, frame) => {
+		const wingUp = frame === 0;
+		// Mittelpunkt der Biene (horizontal zentriert im 48px-Frame)
+		const cx = 24;
+
+		// Stachel (links/hinten am Körper)
+		ctx.fillStyle = "#353541";
+		ctx.beginPath();
+		ctx.moveTo(cx - 9, 30);
+		ctx.lineTo(cx - 14, 34);
+		ctx.lineTo(cx - 9, 33);
+		ctx.closePath();
+		ctx.fill();
+
+		// Körper (gelb-orange, oval — nur 20px breit)
+		const bodyGrad = ctx.createLinearGradient(cx - 10, 18, cx + 10, 18);
+		bodyGrad.addColorStop(0, "#E28F2B");
+		bodyGrad.addColorStop(0.4, "#FFD751");
+		bodyGrad.addColorStop(1, "#FABA2D");
+		ctx.fillStyle = bodyGrad;
+		roundRect(ctx, cx - 10, 18, 20, 22, 7);
+		ctx.fill();
+		ctx.strokeStyle = "#8B5E00";
+		ctx.lineWidth = 1;
+		roundRect(ctx, cx - 10, 18, 20, 22, 7);
+		ctx.stroke();
+
+		// Schwarze Streifen (3 Querstreifen)
+		for (const sy of [22, 28, 34]) {
+			ctx.save();
+			ctx.beginPath();
+			roundRect(ctx, cx - 10, 18, 20, 22, 7);
+			ctx.clip();
+			ctx.fillStyle = "rgba(40,40,50,0.72)";
+			ctx.fillRect(cx - 10, sy, 20, 3);
+			ctx.restore();
+		}
+
+		// Kopf (dunkelgrau, kleiner Kreis — rechts am Körper)
+		ctx.fillStyle = "#353541";
+		ctx.beginPath();
+		ctx.ellipse(cx + 9, 24, 6, 5, 0.15, 0, Math.PI * 2);
+		ctx.fill();
+
+		// Augen
+		ctx.fillStyle = "#FFFFFF";
+		ctx.beginPath();
+		ctx.ellipse(cx + 11, 22, 2.2, 2.2, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = "#1a1a1a";
+		ctx.beginPath();
+		ctx.ellipse(cx + 12, 22, 1.1, 1.1, 0, 0, Math.PI * 2);
+		ctx.fill();
+
+		// Fühler (kurz, kompakt)
+		ctx.strokeStyle = "#353541";
+		ctx.lineWidth = 1.2;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(cx + 9, 19);
+		ctx.quadraticCurveTo(cx + 13, 14, cx + 16, 13);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(cx + 7, 19);
+		ctx.quadraticCurveTo(cx + 10, 13, cx + 12, 11);
+		ctx.stroke();
+		ctx.fillStyle = "#353541";
+		ctx.beginPath();
+		ctx.arc(cx + 16, 13, 1.5, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.beginPath();
+		ctx.arc(cx + 12, 11, 1.5, 0, Math.PI * 2);
+		ctx.fill();
+
+		// Flügel — kompakt, nach oben, schmal
+		const wingOffY = wingUp ? -8 : -3;
+		const wGrad = ctx.createLinearGradient(cx - 8, 10, cx + 8, 10);
+		wGrad.addColorStop(0, "rgba(255,255,255,0.88)");
+		wGrad.addColorStop(1, "rgba(180,195,210,0.55)");
+		ctx.fillStyle = wGrad;
+		ctx.strokeStyle = "rgba(130,150,170,0.65)";
+		ctx.lineWidth = 0.7;
+		// Linker Flügel
+		ctx.beginPath();
+		ctx.ellipse(cx - 5, 20 + wingOffY, 7, 4, -0.4, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+		// Rechter Flügel
+		ctx.beginPath();
+		ctx.ellipse(cx + 3, 20 + wingOffY, 7, 4, 0.4, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+
+		// Beinchen (3, kurz)
+		ctx.strokeStyle = "#353541";
+		ctx.lineWidth = 0.9;
+		for (const [lx, ly, la] of [
+			[cx - 7, 30, -0.4] as [number, number, number],
+			[cx - 5, 34, -0.1] as [number, number, number],
+			[cx - 7, 38, 0.3] as [number, number, number],
+		]) {
+			ctx.save();
+			ctx.translate(lx, ly);
+			ctx.rotate(la);
+			ctx.beginPath();
+			ctx.moveTo(0, 0);
+			ctx.lineTo(-5, 3);
+			ctx.stroke();
+			ctx.restore();
+		}
+	});
+	registerTexture(scene, "enemy_bee", beeCanvas, FRAME_W, FRAME_H);
 }

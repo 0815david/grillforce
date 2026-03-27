@@ -1,5 +1,4 @@
 import { SCENE_KEYS } from "@/config/constants";
-import { CUTSCENE_LEVEL1_INTRO } from "@/config/cutscenes";
 import Phaser from "phaser";
 
 /**
@@ -60,8 +59,9 @@ export class MenuScene extends Phaser.Scene {
 		});
 
 		playBtn.on("pointerdown", () => {
-			// CutsceneScene startet GameScene + UIScene nach Abschluss selbst
-			this.scene.start(SCENE_KEYS.CUTSCENE, CUTSCENE_LEVEL1_INTRO);
+			// Held-Auswahl-Screen starten — HeroSelectScene speichert lastPlayedHero
+			// und startet dann die Cutscene → GameScene
+			this.scene.start(SCENE_KEYS.HERO_SELECT);
 		});
 
 		// Version

@@ -3,6 +3,7 @@ export const SCENE_KEYS = {
 	BOOT: "BootScene",
 	PRELOAD: "PreloadScene",
 	MENU: "MenuScene",
+	HERO_SELECT: "HeroSelectScene",
 	GAME: "GameScene",
 	UI: "UIScene",
 	CUTSCENE: "CutsceneScene",
@@ -34,6 +35,7 @@ export const ENEMY_IDS = {
 	CHICKEN_BOMBER: "chicken_bomber",
 	GRILL_RIVAL: "grill_rival",
 	KEBAB_DRONE: "kebab_drone",
+	BEE: "bee",
 } as const;
 
 export type EnemyId = (typeof ENEMY_IDS)[keyof typeof ENEMY_IDS];

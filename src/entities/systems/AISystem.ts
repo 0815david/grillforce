@@ -91,6 +91,10 @@ export class AISystem {
 
 			if (ai.state === "dead") {
 				sprite.setVelocityX(0);
+				// Fliegende Gegner: nach Tod nach unten fallen lassen
+				if (ai.isFlying) {
+					sprite.setVelocityY(200);
+				}
 				continue;
 			}
 
@@ -111,7 +115,7 @@ export class AISystem {
 					break;
 
 				case "chase":
-					this.updateChase(ai, sprite, dx, distToPlayer, speed);
+					this.updateChase(ai, sprite, dx, dy, distToPlayer, speed);
 					if (distToPlayer <= ai.attackRange) {
 						ai.state = "attack";
 					} else if (
@@ -128,7 +132,17 @@ export class AISystem {
 						ai.state = "chase";
 						break;
 					}
-					this.updateAttack(ai, entity.id, sprite, dx, dy, playerEntityId, now, pool);
+					this.updateAttack(
+						ai,
+						entity.id,
+						sprite,
+						dx,
+						dy,
+						playerEntityId,
+						now,
+						pool,
+						weapon?.damage,
+					);
 					break;
 
 				case "idle":
@@ -155,6 +169,21 @@ export class AISystem {
 		const leftBound = ai.patrolOriginX - ai.patrolRadius;
 		const rightBound = ai.patrolOriginX + ai.patrolRadius;
 
+		if (ai.isFlying) {
+			// Fliegende Gegner: kein Abgrund-Sensor, Y-Pendel um patrolOriginY
+			if (sprite.x <= leftBound) {
+				ai.patrolDirection = 1;
+			} else if (sprite.x >= rightBound) {
+				ai.patrolDirection = -1;
+			}
+			sprite.setVelocityX(ai.patrolDirection * (speed * 0.5));
+
+			// Sanft zur Y-Origin-Höhe zurückschweben
+			const dyOrigin = ai.patrolOriginY - sprite.y;
+			sprite.setVelocityY(Math.sign(dyOrigin) * Math.min(Math.abs(dyOrigin) * 2, speed * 0.4));
+			return;
+		}
+
 		// Abgrund-Sensor: 12px vor dem Sprite, 20px unterhalb des Mittelpunkts
 		const sensorX = sprite.x + ai.patrolDirection * 12;
 		const sensorY = sprite.y + 20;
@@ -170,9 +199,10 @@ export class AISystem {
 	}
 
 	private updateChase(
-		_ai: AIComponent,
+		ai: AIComponent,
 		sprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody,
 		dx: number,
+		dy: number,
 		distToPlayer: number,
 		speed: number,
 	): void {
@@ -181,6 +211,13 @@ export class AISystem {
 			return;
 		}
 		const dir = dx > 0 ? 1 : -1;
+
+		if (ai.isFlying) {
+			// Fliegende Gegner: kein Abgrund-Sensor, auch Y-Achse verfolgen
+			sprite.setVelocityX(dir * speed);
+			sprite.setVelocityY(Math.sign(dy) * Math.min(Math.abs(dy) * 1.5, speed * 0.8));
+			return;
+		}
 
 		// Abgrund-Sensor: vor dem Sprite in Chase-Richtung prüfen
 		const sensorX = sprite.x + dir * 12;
@@ -203,6 +240,7 @@ export class AISystem {
 		playerEntityId: number,
 		now: number,
 		pool?: ProjectilePool,
+		damage = 10,
 	): void {
 		if (now - ai.lastAttackAt < ai.attackCooldownMs) {
 			return;
@@ -213,10 +251,10 @@ export class AISystem {
 			// Fernkampf-Gegner: Projektil abfeuern
 			const dirX = dx > 0 ? 1 : -1;
 			const dirY = dy / Math.abs(dx || 1);
-			pool.fire(sprite.x, sprite.y, dirX, dirY, 200, entityId, 10);
+			pool.fire(sprite.x, sprite.y, dirX, dirY, 300, entityId, damage);
 		} else {
 			// Nahkampf: Schaden direkt auf Spieler anwenden
-			this.healthSystem.applyDamage(playerEntityId, 10, 400);
+			this.healthSystem.applyDamage(playerEntityId, damage, 400);
 		}
 	}
 }

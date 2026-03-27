@@ -20,7 +20,9 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 | **M1 Fundament & Prototyp** | `[x]` Abgeschlossen | — |
 | **M2 Core Loop & erster Held** | `[x]` Abgeschlossen | — |
 | M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen | — |
-| M4 Helden-Roster | `[ ]` Offen | **← HIER** |
+| M4 Helden-Roster | `[x]` Abgeschlossen | — |
+| M5 Gegner-Zoo & Bosse | `[x]` Abgeschlossen | — |
+| M6 Mobile-UX & Touch | `[ ]` Offen | **← HIER** |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -150,36 +152,37 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 4 — Helden-Roster & Freischalt-System
-**Zieldauer:** ~4 Wochen | **Status:** `[~] In Bearbeitung`
+**Zieldauer:** ~4 Wochen | **Status:** `[x] Abgeschlossen`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) | L | `[x]` | AoE-Stil, Utility; Texture-Keys, hero-spezifische Animationen, 5-Projektil-Nebel-Bombe, dynamischer Projektil-Overlap, im Respawn-Roster |
-| Held "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) | L | `[ ]` | Tank-Stil, Nahkampf |
-| Held "BBQ-Baronin" (Rotisserie-Lanze + Dreh-Angriff) | L | `[ ]` | Beweglich, Spin-Attack |
-| Freischalten durch Level-Abschluss (SaveState) | M | `[ ]` | Achievement triggert Held-Unlock |
-| Held-Auswahl-Screen (Lobby/Menu) | M | `[ ]` | locked/unlocked anzeigen, Helden-Info |
-| Helden-Statistiken im SaveState tracken | M | `[ ]` | Kills, Deaths, Spielzeit je Held |
+	| Held "Smokey Joe" (Räucherpistole + Nebel-Bombe) | L | `[x]` | AoE-Stil, Utility; Texture-Keys, hero-spezifische Animationen, 5-Projektil-Nebel-Bombe, dynamischer Projektil-Overlap, im Respawn-Roster |
+	| Held "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) | L | `[x]` | Tank-Stil; Tofu-Schild = 3s Invincibility + Schild-Ring-Tween + grüner Tint; im Respawn-Roster |
+	| Held "BBQ-Baronin" (Rotisserie-Lanze + Dreh-Angriff) | L | `[x]` | `activateRotisserieSpin()`: AoE 60px, goldene Lanze 360°-Tween, kurzes Invincibility-Fenster 400ms, Screen-Shake + Flash; im Respawn-Roster |
+| Freischalten durch Level-Abschluss (SaveState) | M | `[x]` | `LevelCompletionSystem` LEVEL_UNLOCK-Map; `HeroSelectScene` liest `unlockedHeroes` aus SaveState; GameScene Roster auf unlocked Heroes beschränkt |
+| Held-Auswahl-Screen (Lobby/Menu) | M | `[x]` | `HeroSelectScene`: 4 Karten, locked/unlocked, `lastPlayedHero` im SaveState; MenuScene → HeroSelectScene verdrahtet; in `game.config.ts` registriert |
+| Helden-Statistiken im SaveState tracken | M | `[x]` | `GameScene.persistHeroStat()`: Kills/Deaths/Spielzeit je Held; bei Tod, Kill und Held-Wechsel async in SaveState geschrieben |
 
 **Abgeschlossen wenn:** 4 spielbare Helden mit eigenem Feeling. Freischalten funktioniert sauber über SaveState.
 
 ---
 
 ## Meilenstein 5 — Gegner-Zoo & Bosse
-**Zieldauer:** ~5 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~5 Wochen | **Status:** `[x] Abgeschlossen`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Gegnertyp: Würstchen-Zombie (Nahkampf) | M | `[ ]` | Basis aus M2 — Art + Feinschliff |
-| Gegnertyp: Steak-Golem (Tank, Schildblock) | M | `[ ]` | Langsam, blockiert Projektile frontal |
-| Gegnertyp: Chicken-Bomber (Kamikaze) | M | `[ ]` | Rennt auf Spieler zu, explodiert |
-| Gegnertyp: Grillmeister-Rival (Fernkampf, weicht aus) | M | `[ ]` | Schießt zurück, duckt sich |
-| Gegnertyp: Kebab-Drohne (fliegend) | M | `[ ]` | Aerial, andere Hitbox, nervt |
-| Boss Zone 1: "Der Nachbar" | XL | `[ ]` | Phase 1: Gartenschlauch, Phase 2: Rasenmäher |
-| Boss Zone 2: "The Butcher King" | XL | `[ ]` | Fleischaxt, Schockwellen, Meat-Minions |
-| Boss Zone 3: "Mega-Smoker 3000" | XL | `[ ]` | Mechano-Grill, 3 Phasen, Finale |
-| Destructible Environment (Gasflaschen, Grills) | L | `[ ]` | Physics-Events, Explosions-Chain-Reaction |
-| Explosive Objekte (Gasflaschen, Feuerlöscher) | M | `[ ]` | Triggern durch Projektil-Treffer |
+| Gegnertyp: Würstchen-Zombie (Nahkampf) | M | `[x]` | Basis aus M2; AISystem patrol/chase/attack; Textur in PlaceholderAssets; 13 Instanzen in Level 1 |
+| Gegnertyp: Steak-Golem (Tank, Schildblock) | M | `[x]` | `isShieldBlock: true` in EnemyDefinition; `isShieldBlocking()` in GameScene blockt frontale Projektile (|dy|<20); `flashShieldBlock()` blaues Schild-Flash; 5 Golems |
+| Gegnertyp: Chicken-Bomber (Kamikaze) | M | `[x]` | `isKamikaze: true`; `triggerKamikazeExplosion()` AoE 64px, 35 Damage, Feuerring-Tween, Screen-Shake, trifft Spieler/Gegner/Fässer; 5 Bomber |
+| Gegnertyp: Grillmeister-Rival (Fernkampf, weicht aus) | M | `[x]` | `isRanged: true`; AISystem: Fernkampf-Attacke + Rückzugs-Schritt; `GRILL_RIVAL` Definition; 4 Rivals in Level 1 |
+	| Gegnertyp: Kebab-Drohne (fliegend) | M | `[x]` | Als Biene implementiert: `enemy_bee`, 2-Frame-Flatter-Anim, `isFlying`-Flag in AIComponent + EnemyDefinition; AISystem: Patrol/Chase ohne Abgrund-Sensor + Y-Tracking; GameScene: `setAllowGravity(false)`, kein Boden-Kollider; 7 Bienen in Level 1 auf y=152px; zusätzlich 4 Kebab-Drohnen (DRONE_Y) mit kompakterer Hitbox |
+	| Explodierende Fässer (Umwelt-Objekt) | M | `[x]` | `ExplosiveBarrel.ts`; 30 HP; AoE-Radius 80px; Chain-Reaktion; Feuer/Rauch-Tween; trifft Spieler + Gegner; 9 Fässer in Level 1 |
+| Boss Zone 1: "Der Nachbar" | XL | `[x]` | BossSystem.ts; Phase 1: Gartenschlauch-Burst (2→3 Projektile); Phase 2: Rasenmäher-Charge (500px/s); Trigger-Zone bei x=3300; HP-Bar am unteren Rand; Phasen-Marker 33%/66% |
+| Boss Zone 2: "The Butcher King" | XL | `[x]` | Phase 1: Fleischaxt-AoE 50px; Phase 2: Schockwelle 2×Projektile links+rechts; Phase 3: Meat-Minions (Würstchen-Zombie); Level 2 bei x=3250 |
+| Boss Zone 3: "Mega-Smoker 3000" | XL | `[x]` | Phase 1: 5-Projektil-Rauch-Fächer; Phase 2: Boden-Flammen 3×schräg; Phase 3: 360°-Salve 8 Projektile + Charge 600px/s; Level 3 bei x=4250 |
+| Destructible Environment (Gasflaschen, Grills) | L | `[ ]` | Auf M7+ verschoben — ExplosiveBarrel deckt das Grundkonzept ab |
+| Explosive Objekte (Gasflaschen, Feuerlöscher) | M | `[ ]` | Auf M7+ verschoben |
 
 **Abgeschlossen wenn:** Kompletter Spielzyklus durchspielbar. Alle 3 Bosse besiegbar.
 
@@ -283,8 +286,8 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | 1 | Fundament & Prototyp | 3 Wo. | Kritisch | `[x]` |
 | 2 | Core Loop & erster Held | 5 Wo. | Kritisch | `[x]` |
 | 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[x]` |
-| 4 | Helden-Roster | 4 Wo. | Hoch | `[ ]` |
-| 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[ ]` |
+| 4 | Helden-Roster | 4 Wo. | Hoch | `[x]` |
+| 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[x]` |
 | 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[ ]` |
 | 7 | Audio & Juice | 3 Wo. | Mittel | `[ ]` |
 | 8 | Achievements & Rating | 2 Wo. | Mittel | `[ ]` |

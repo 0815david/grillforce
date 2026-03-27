@@ -17,6 +17,7 @@ import {
 } from "@/config/constants";
 import type { HeroId } from "@/config/constants";
 import { EntityManager } from "@/entities/EntityManager";
+import { ExplosiveBarrel } from "@/entities/ExplosiveBarrel";
 import { Player } from "@/entities/Player";
 import {
 	COMPONENT_TYPES,
@@ -32,6 +33,7 @@ import type { EnemyDefinition } from "@/entities/enemies/index";
 import { getHeroDefinition } from "@/entities/heroes/index";
 import { AISystem } from "@/entities/systems/AISystem";
 import type { HasLineOfSightFn, HasTileBelowFn } from "@/entities/systems/AISystem";
+import { BossSystem, createBossTextures } from "@/entities/systems/BossSystem";
 import { CheckpointSystem } from "@/entities/systems/CheckpointSystem";
 import type { CheckpointData } from "@/entities/systems/CheckpointSystem";
 import { HEALTH_EVENTS, HealthSystem } from "@/entities/systems/HealthSystem";
@@ -122,12 +124,25 @@ export class GameScene extends Phaser.Scene {
 	// ─── Gegner-Physics-Group (für Overlap-Registrierung) ────────────────────
 	private enemyGroup!: Phaser.Physics.Arcade.Group;
 
+	// ─── Explodierende Fässer ─────────────────────────────────────────────────
+	private barrels: ExplosiveBarrel[] = [];
+
+	// ─── Boss-System ──────────────────────────────────────────────────────────
+	private bossSystem!: BossSystem;
+
+	// ─── EnemyDefinition-Lookup (entityId → Definition für Sondermechaniken) ─
+	private enemyDefinitionMap: Map<number, EnemyDefinition> = new Map();
+
 	// ─── Spieler-Entity-ID ────────────────────────────────────────────────────
 	private playerEntityId = -1;
 
 	// ─── Spawn-Punkt ──────────────────────────────────────────────────────────
 	private spawnX = 48;
 	private spawnY = 0; // wird in create() gesetzt
+
+	// ─── Aktiver Held (für HeroStats-Tracking) ────────────────────────────────
+	private activeHeroId: HeroId = HERO_IDS.GRILLMEISTER;
+	private heroSessionStartMs = 0; // Date.now() beim letzten Held-Spawn
 
 	// ─── Touch-Input ──────────────────────────────────────────────────────────
 	private touchInput: PlayerInput = {
@@ -142,6 +157,15 @@ export class GameScene extends Phaser.Scene {
 	// ─── UI ───────────────────────────────────────────────────────────────────
 	private debugText!: Phaser.GameObjects.Text;
 	private isGameOver = false;
+
+	/** Verhindert update()-Aufrufe bevor initGame() nach dem async SaveState-Load fertig ist. */
+	private isInitialized = false;
+
+	/** Level-Höhe in Pixeln — wird in create() gesetzt, für Fall-Tod-Prüfung in update() gebraucht. */
+	private levelH = 0;
+
+	/** Verhindert mehrfaches Auslösen des Fall-Tods bevor der Respawn greift. */
+	private isFallingToDeath = false;
 
 	private onEscPressed = (): void => {
 		this.goToMenu();
@@ -159,10 +183,12 @@ export class GameScene extends Phaser.Scene {
 
 	public create(): void {
 		const levelW = this.levelConfig.widthTiles * TILE;
-		const levelH = LEVEL_HEIGHT_TILES * TILE;
+		this.levelH = LEVEL_HEIGHT_TILES * TILE;
+		const levelH = this.levelH;
 		this.spawnY = levelH - 100;
 
 		this.isGameOver = false;
+		this.isInitialized = false;
 
 		// Physik-World-Bounds
 		this.physics.world.setBounds(0, 0, levelW, levelH);
@@ -173,12 +199,48 @@ export class GameScene extends Phaser.Scene {
 		createProjectileTextures(this);
 		createParallaxTextures(this);
 		createCheckpointTextures(this);
+		createBossTextures(this);
+
+		// Biene: 2-Frame-Flatter-Animation registrieren
+		if (!this.anims.exists("anim_bee_fly")) {
+			this.anims.create({
+				key: "anim_bee_fly",
+				frames: this.anims.generateFrameNumbers("enemy_bee", { start: 0, end: 1 }),
+				frameRate: 8,
+				repeat: -1,
+			});
+		}
 
 		// Parallax-Hintergrund
 		this.parallaxBg = new ParallaxBackground(this, levelW, levelH);
 
 		// Tiled-Tilemap aufbauen
 		this.buildTiledLevel();
+
+		// SaveState laden → startHeroId + freigeschaltete Helden bestimmen
+		void SaveManager.getInstance()
+			.load()
+			.then((state) => {
+				const startHeroId = state.heroes.lastPlayedHero;
+				const unlockedHeroes = state.heroes.unlockedHeroes;
+				this.initGame(startHeroId, unlockedHeroes, levelW, levelH);
+				this.isInitialized = true;
+			});
+	}
+
+	/**
+	 * Initialisiert alle ECS-Systeme, Gegner, Kollisionen und Kamera.
+	 * Wird nach dem async SaveState-Load aufgerufen damit startHeroId korrekt ist.
+	 */
+	private initGame(
+		startHeroId: HeroId,
+		unlockedHeroes: HeroId[],
+		levelW: number,
+		levelH: number,
+	): void {
+		// Aktiven Helden setzen und Session-Timer starten
+		this.activeHeroId = startHeroId;
+		this.heroSessionStartMs = Date.now();
 
 		// ECS-Systeme initialisieren
 		this.em = new EntityManager();
@@ -201,26 +263,17 @@ export class GameScene extends Phaser.Scene {
 		]);
 		this.weaponSystem = new WeaponSystem(this.em, pools);
 
-		// Respawn-System
-		// M4: Smokey Joe ist jetzt im Roster — alle Helden starten unlocked bis das
-		// Freischalt-System in M4 fertig verdrahtet ist.
-		this.respawnSystem = new RespawnSystem(
-			this.events,
-			[HERO_IDS.GRILLMEISTER, HERO_IDS.SMOKEY_JOE],
-			this.spawnX,
-			this.spawnY,
-		);
+		// Respawn-System — Roster auf freigeschaltete Helden aus SaveState begrenzen.
+		// Mindestens startHeroId ist immer dabei (Grillmeister ist default-unlocked).
+		const rosterHeroIds: HeroId[] =
+			unlockedHeroes.length > 0 ? unlockedHeroes : [HERO_IDS.GRILLMEISTER];
+		this.respawnSystem = new RespawnSystem(this.events, rosterHeroIds, this.spawnX, this.spawnY);
 
 		// Spieler-Entity im ECS registrieren
-		this.playerEntityId = this.createPlayerEntity(HERO_IDS.GRILLMEISTER);
+		this.playerEntityId = this.createPlayerEntity(startHeroId);
 
 		// Spieler-Sprite erstellen
-		this.player = new Player(
-			this,
-			this.spawnX,
-			this.spawnY,
-			getHeroDefinition(HERO_IDS.GRILLMEISTER),
-		);
+		this.player = new Player(this, this.spawnX, this.spawnY, getHeroDefinition(startHeroId));
 
 		// Checkpoint-System initialisieren (lädt SaveState async, setzt Respawn-Punkt wenn nötig)
 		this.checkpointSystem = new CheckpointSystem(
@@ -239,8 +292,14 @@ export class GameScene extends Phaser.Scene {
 		// Gegner spawnen
 		this.enemyGroup = this.physics.add.group();
 		this.spawnEnemies(levelW, levelH);
+		this.spawnBarrels(levelW, levelH);
 
-		// Kollisionen
+		// Fass-Overlaps ZUERST registrieren — vor Boden-Collidern in setupCollisions().
+		// Phaser verarbeitet Collider/Overlap in Registrierungsreihenfolge.
+		// Boden-Collider recycled Projektile → Fass-Overlap bekommt sonst proj.active=false.
+		this.setupBarrelOverlaps();
+
+		// Kollisionen (Boden, Gegner, Spieler)
 		this.setupCollisions();
 		this.setupLevelEndZone();
 
@@ -329,6 +388,9 @@ export class GameScene extends Phaser.Scene {
 			this.onGameOver();
 		});
 
+		// Boss-System initialisieren (level-abhängig)
+		this.initBossSystem();
+
 		// Cleanup bei Shutdown
 		this.events.once("shutdown", () => {
 			this.input.keyboard
@@ -341,8 +403,11 @@ export class GameScene extends Phaser.Scene {
 				bar.destroy();
 			}
 			this.enemyHealthBars.clear();
+			this.bossSystem.destroy();
 			this.em.clear();
 			this.enemySprites.clear();
+			this.enemyDefinitionMap.clear();
+			this.barrels = [];
 		});
 
 		// Debug-Text
@@ -361,8 +426,14 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	public update(time: number, delta: number): void {
-		if (this.isGameOver) {
+		if (!this.isInitialized || this.isGameOver) {
 			return;
+		}
+
+		// Fall-Tod: Spieler fällt unter die Level-Unterkante → sofortiger Tod
+		if (!this.isFallingToDeath && this.player.sprite.y > this.levelH + 32) {
+			this.isFallingToDeath = true;
+			this.healthSystem.applyDamage(this.playerEntityId, 9999, 0);
 		}
 
 		// Input mergen (Keyboard + Touch)
@@ -430,6 +501,7 @@ export class GameScene extends Phaser.Scene {
 			time,
 			this.weaponSystem.getAllPools(),
 		);
+		this.bossSystem.update(time, this.player.sprite.x, this.player.sprite.y);
 
 		// Gegner-Healthbars updaten
 		for (const [entityId, bar] of this.enemyHealthBars) {
@@ -481,6 +553,8 @@ export class GameScene extends Phaser.Scene {
 	 * M4: Hero-spezifische Spezial-Logik:
 	 * - Grillmeister: 3 Projektile (gerade + leicht diagonal) → Feuerball-Fächer
 	 * - Smokey Joe: 5 Projektile breiter Fächer (Nebel-Bombe AoE)
+	 * - Vegane Bedrohung: Tofu-Schild — verlängerte Invincibility + visueller Schild-Ring
+	 * - BBQ-Baronin: Rotisserie-Spin — Nahkampf-AoE 60px, goldene Lanze dreht sich 360°
 	 * - Andere Helden: Fallback auf Standard-3er-Fächer
 	 */
 	private tryFireSpecial(time: number): void {
@@ -499,6 +573,18 @@ export class GameScene extends Phaser.Scene {
 		}
 
 		hero.lastSpecialAt = time;
+
+		// ── Vegane Bedrohung: Tofu-Schild ────────────────────────────────────
+		if (hero.heroId === "vegane_bedrohung") {
+			this.activateTofuShield();
+			return;
+		}
+
+		// ── BBQ-Baronin: Rotisserie-Spin ──────────────────────────────────────
+		if (hero.heroId === "bbq_baronin") {
+			this.activateRotisserieSpin();
+			return;
+		}
 
 		const heroDef = getHeroDefinition(hero.heroId);
 		const facingRight = !this.player.sprite.flipX;
@@ -533,6 +619,158 @@ export class GameScene extends Phaser.Scene {
 		this.cameras.main.shake(80, 0.004);
 	}
 
+	/**
+	 * Tofu-Schild — Spezial der Veganen Bedrohung.
+	 *
+	 * Setzt die Spieler-Entity für 3 Sekunden auf invincible und zeigt
+	 * einen grünen Schild-Ring über dem Sprite. Tank-Stil: aushalten statt
+	 * ausweichen.
+	 *
+	 * Dauer: 3000ms (kürzer als Cooldown von 8000ms — kein endloser Schild)
+	 */
+	private activateTofuShield(): void {
+		const SHIELD_DURATION_MS = 3000;
+
+		const health = this.em.getComponent<HealthComponent>(
+			this.playerEntityId,
+			COMPONENT_TYPES.HEALTH,
+		);
+		if (health === undefined) {
+			return;
+		}
+
+		// Invincibility für Schild-Dauer setzen
+		health.invincible = true;
+		health.invincibilityFrames = SHIELD_DURATION_MS;
+
+		// Grüner Tint auf dem Spieler-Sprite
+		this.player.sprite.setTint(0x66bb6a);
+
+		// Schild-Ring (Graphics-Objekt das dem Spieler folgt)
+		const shieldRing = this.add.graphics();
+		shieldRing.setDepth(DEPTH.UI - 1);
+		this.drawShieldRing(shieldRing, 1.0);
+
+		// Schild-Pulsation (tweens-basiert)
+		this.tweens.add({
+			targets: { t: 0 },
+			t: 1,
+			duration: SHIELD_DURATION_MS,
+			onUpdate: (tween) => {
+				const progress = tween.progress; // 0 → 1
+				// Letzte 500ms: Schild blinkt (fade-out)
+				const fadeStart = 1 - 500 / SHIELD_DURATION_MS;
+				const alpha = progress > fadeStart ? 1 - (progress - fadeStart) / (1 - fadeStart) : 1.0;
+				shieldRing.setPosition(this.player.sprite.x, this.player.sprite.y);
+				shieldRing.clear();
+				this.drawShieldRing(shieldRing, alpha);
+			},
+			onComplete: () => {
+				shieldRing.destroy();
+				// Tint entfernen wenn Sprite noch aktiv
+				if (this.player.sprite.active) {
+					this.player.sprite.clearTint();
+				}
+			},
+		});
+
+		// Kurzer Screen-Shake als Aktivierungs-Feedback
+		this.cameras.main.shake(120, 0.006);
+	}
+
+	/**
+	 * Rotisserie-Spin — Spezial der BBQ-Baronin.
+	 *
+	 * Drehangriff: Nahkampf-AoE in einem Radius von 60px um den Spieler.
+	 * Trifft alle Gegner im Radius sofort für specialDamage.
+	 * Visuell: Lanze rotiert einmal komplett um den Spieler (360°-Tween).
+	 * Dauer: 500ms Spin-Animation + kurzes Invincibility-Fenster (400ms).
+	 * BroForce-Feeling: laut, brutal, trifft alles drum herum.
+	 */
+	private activateRotisserieSpin(): void {
+		const SPIN_RADIUS = 60;
+		const SPIN_DURATION_MS = 500;
+		const heroDef = getHeroDefinition(HERO_IDS.BBQ_BARONIN);
+		const damage = heroDef.specialDamage;
+
+		// Kurzes Invincibility-Fenster während des Spins
+		const health = this.em.getComponent<HealthComponent>(
+			this.playerEntityId,
+			COMPONENT_TYPES.HEALTH,
+		);
+		if (health !== undefined) {
+			health.invincible = true;
+			health.invincibilityFrames = 400;
+		}
+
+		// Lanze-Grafik (Linie die um den Spieler rotiert)
+		const lance = this.add.graphics();
+		lance.setDepth(DEPTH.UI - 1);
+
+		let angle = 0;
+		const cx = this.player.sprite.x;
+		const cy = this.player.sprite.y;
+
+		this.tweens.add({
+			targets: { t: 0 },
+			t: 1,
+			duration: SPIN_DURATION_MS,
+			ease: "Sine.easeInOut",
+			onUpdate: (tween) => {
+				angle = tween.progress * Math.PI * 2;
+				lance.setPosition(this.player.sprite.x, this.player.sprite.y);
+				lance.clear();
+				// Lanze: goldene Linie die um den Ursprung rotiert
+				const tipX = Math.cos(angle) * SPIN_RADIUS;
+				const tipY = Math.sin(angle) * SPIN_RADIUS;
+				lance.lineStyle(4, 0xffd54f, 0.95);
+				lance.beginPath();
+				lance.moveTo(0, 0);
+				lance.lineTo(tipX, tipY);
+				lance.strokePath();
+				// Glühen-Ring
+				lance.lineStyle(2, 0xffcc02, 0.35);
+				lance.strokeCircle(0, 0, SPIN_RADIUS * 0.6);
+			},
+			onComplete: () => {
+				lance.destroy();
+				// Tint-Reset
+				if (this.player.sprite.active) {
+					this.player.sprite.clearTint();
+				}
+			},
+		});
+
+		// Baronin während des Spins golden tönen
+		this.player.sprite.setTint(0xffd54f);
+
+		// AoE-Schaden — alle Gegner im Spin-Radius treffen
+		const radiusSq = SPIN_RADIUS * SPIN_RADIUS;
+		for (const [entityId, sprite] of this.enemySprites) {
+			const dx = sprite.x - cx;
+			const dy = sprite.y - cy;
+			if (dx * dx + dy * dy <= radiusSq) {
+				const ai = this.em.get(entityId)?.getComponent<AIComponent>(COMPONENT_TYPES.AI);
+				if (ai?.state !== "dead") {
+					this.healthSystem.applyDamage(entityId, damage, 0);
+					this.flashEnemyHit(sprite);
+				}
+			}
+		}
+
+		// Screen-Shake + Kamera-Flash als Aktivierungsfeedback
+		this.cameras.main.shake(200, 0.008);
+		this.cameras.main.flash(80, 255, 213, 79);
+	}
+
+	/** Zeichnet den Schild-Ring auf das Graphics-Objekt (zentriert auf 0,0). */
+	private drawShieldRing(g: Phaser.GameObjects.Graphics, alpha: number): void {
+		g.lineStyle(3, 0x66bb6a, alpha * 0.9);
+		g.strokeCircle(0, 0, 28);
+		g.lineStyle(1.5, 0xc8e6c9, alpha * 0.5);
+		g.strokeCircle(0, 0, 32);
+	}
+
 	private spawnEnemy(def: EnemyDefinition, x: number, y: number): number {
 		const entity = this.em.create();
 		entity
@@ -545,6 +783,8 @@ export class GameScene extends Phaser.Scene {
 					x,
 					def.patrolRadius,
 					def.attackCooldownMs,
+					def.isFlying,
+					y,
 				),
 			);
 
@@ -562,18 +802,26 @@ export class GameScene extends Phaser.Scene {
 		sprite.body.setSize(38, 40);
 		sprite.body.setOffset(5, 4);
 
-		// Kollision mit Boden
-		if (this.groundLayer !== null) {
-			this.physics.add.collider(sprite, this.groundLayer);
-		}
-		if (this.platformLayer !== null) {
-			this.physics.add.collider(sprite, this.platformLayer);
+		if (def.isFlying) {
+			// Fliegende Gegner ignorieren Gravitation und brauchen keine Boden-Kollider
+			sprite.body.setAllowGravity(false);
+		} else {
+			// Kollision mit Boden nur für bodengebundene Gegner
+			if (this.groundLayer !== null) {
+				this.physics.add.collider(sprite, this.groundLayer);
+			}
+			if (this.platformLayer !== null) {
+				this.physics.add.collider(sprite, this.platformLayer);
+			}
 		}
 
 		this.enemySprites.set(entity.id, sprite);
 		// Sprite in die Group aufnehmen & entityId speichern (für Group-Overlap-Callback)
 		this.enemyGroup.add(sprite);
 		sprite.setData("entityId", entity.id);
+
+		// Definition speichern für Sondermechaniken (Schildblock, Kamikaze)
+		this.enemyDefinitionMap.set(entity.id, def);
 
 		// Healthbar über dem Gegner-Sprite
 		this.enemyHealthBars.set(entity.id, new EnemyHealthBar(this, sprite));
@@ -606,6 +854,229 @@ export class GameScene extends Phaser.Scene {
 		for (const x of golemPositions) {
 			this.spawnEnemy(golemDef, x, groundY);
 		}
+
+		// Bienen (fliegend) — schweben ~120px über dem Boden, nervige Aerial-Gegner
+		const BEE_Y = GROUND_SURFACE_Y - 120;
+		const beeDef = getEnemyDefinition(ENEMY_IDS.BEE);
+		const beePositions = [400, 750, 1100, 1500, 1850, 2300, 2700];
+		for (const x of beePositions) {
+			const entityId = this.spawnEnemy(beeDef, x, BEE_Y);
+			const sprite = this.enemySprites.get(entityId);
+			if (sprite !== undefined) {
+				// Hinter Plattformen fliegen (Tiles sind auf DEPTH.TILES = 10)
+				sprite.setDepth(DEPTH.TILES - 1);
+				sprite.play("anim_bee_fly");
+				// Hitbox schmaler als Standard — Biene ist ~12px breit nach Scale
+				sprite.body.setSize(22, 28);
+				sprite.body.setOffset(13, 10);
+			}
+		}
+
+		// Grillmeister-Rivals (Fernkampf) — schießen auf den Spieler, weichen aus
+		// Strategisch platziert: nach Golem-Gruppen, so dass der Spieler unter Kreuzfeuer gerät
+		const rivalDef = getEnemyDefinition(ENEMY_IDS.GRILL_RIVAL);
+		const rivalPositions = [880, 1520, 2080, 2720];
+		for (const x of rivalPositions) {
+			this.spawnEnemy(rivalDef, x, groundY);
+		}
+
+		// Chicken-Bomber (Kamikaze) — rennen auf den Spieler zu und explodieren beim Tod
+		// Schnell, wenig HP — Spieler muss schnell reagieren
+		const bomberDef = getEnemyDefinition(ENEMY_IDS.CHICKEN_BOMBER);
+		const bomberPositions = [500, 1050, 1700, 2300, 2950];
+		for (const x of bomberPositions) {
+			this.spawnEnemy(bomberDef, x, groundY);
+		}
+
+		// Kebab-Drohnen (fliegend, Fernkampf) — höher als Bienen, schießen herunter
+		const DRONE_Y = GROUND_SURFACE_Y - 96;
+		const droneDef = getEnemyDefinition(ENEMY_IDS.KEBAB_DRONE);
+		const dronePositions = [600, 1300, 1950, 2600];
+		for (const x of dronePositions) {
+			const entityId = this.spawnEnemy(droneDef, x, DRONE_Y);
+			const sprite = this.enemySprites.get(entityId);
+			if (sprite !== undefined) {
+				sprite.setDepth(DEPTH.TILES - 1);
+				// Drohnen: kompaktere Hitbox
+				sprite.body.setSize(28, 24);
+				sprite.body.setOffset(10, 12);
+			}
+		}
+	}
+
+	/**
+	 * Spawnt explodierende Fässer an strategischen Punkten.
+	 * Fässer stehen auf dem Boden, zwischen Gegnern — als taktisches Element.
+	 * Spieler können sie mit Projektilen zur Explosion bringen.
+	 */
+	private spawnBarrels(_levelW: number, _levelH: number): void {
+		const GROUND_SURFACE_Y = (LEVEL_HEIGHT_TILES - 3) * TILE;
+		const BARREL_HALF_H = 24;
+		const groundY = GROUND_SURFACE_Y - BARREL_HALF_H;
+
+		// Fässer verteilt — bewusst nahe an Gegner-Gruppen für Chain-Reaktion-Potential
+		const barrelPositions = [240, 480, 840, 1050, 1550, 1820, 2100, 2650, 2900];
+		for (const x of barrelPositions) {
+			const barrel = new ExplosiveBarrel(this, x, groundY);
+			this.barrels.push(barrel);
+
+			// Kollision mit Boden damit es nicht durch fällt
+			if (this.groundLayer !== null) {
+				this.physics.add.collider(barrel.sprite, this.groundLayer);
+			}
+			if (this.platformLayer !== null) {
+				this.physics.add.collider(barrel.sprite, this.platformLayer);
+			}
+		}
+	}
+
+	/**
+	 * Registriert Spieler-Projektil ↔ Fass Overlaps.
+	 *
+	 * MUSS vor setupCollisions() aufgerufen werden!
+	 * Phaser verarbeitet Collider/Overlap in Registrierungsreihenfolge.
+	 * Der Boden-Collider in setupCollisions() recycled Projektile beim Bodentreffer —
+	 * Fässer stehen auf dem Boden, also würde das Projektil sonst schon recycled sein
+	 * bevor der Fass-Overlap feuert.
+	 */
+	private setupBarrelOverlaps(): void {
+		const playerPoolKeys = [
+			"projectile_grillmeister",
+			"projectile_smokey",
+			"projectile_vegan",
+			"projectile_baronin",
+		] as const;
+
+		for (const poolKey of playerPoolKeys) {
+			const pool = this.weaponSystem.getPool(poolKey);
+			if (pool === undefined) {
+				continue;
+			}
+			for (const barrel of this.barrels) {
+				this.physics.add.overlap(pool.getGroup(), barrel.sprite, (obj1) => {
+					const proj = obj1 as Phaser.Physics.Arcade.Image;
+					if (!proj.active || barrel.isExploded()) {
+						return;
+					}
+					const data = pool.getData(proj);
+					if (data === undefined) {
+						return;
+					}
+					pool.recycle(proj);
+					barrel.takeDamage(data.damage, (bx, by, br, bd) => {
+						this.onBarrelExplosion(bx, by, br, bd);
+					});
+				});
+			}
+		}
+	}
+
+	/**
+	 * AoE-Explosion eines Fasses — prüft alle Gegner und Spieler im Radius.
+	 * Wird als Callback von ExplosiveBarrel.explode() aufgerufen.
+	 */
+	private onBarrelExplosion(cx: number, cy: number, radius: number, damage: number): void {
+		const radiusSq = radius * radius;
+
+		// Gegner im Radius treffen
+		for (const [entityId, sprite] of this.enemySprites) {
+			const dx = sprite.x - cx;
+			const dy = sprite.y - cy;
+			if (dx * dx + dy * dy <= radiusSq) {
+				const ai = this.em.get(entityId)?.getComponent<AIComponent>(COMPONENT_TYPES.AI);
+				if (ai?.state !== "dead") {
+					this.healthSystem.applyDamage(entityId, damage, 0);
+					this.flashEnemyHit(sprite);
+				}
+			}
+		}
+
+		// Spieler im Radius treffen (wenn nicht invincible)
+		const pdx = this.player.sprite.x - cx;
+		const pdy = this.player.sprite.y - cy;
+		if (pdx * pdx + pdy * pdy <= radiusSq) {
+			this.healthSystem.applyDamage(this.playerEntityId, damage, 800);
+		}
+
+		// Chain-Reaktion: andere Fässer im Radius ebenfalls zünden
+		for (const barrel of this.barrels) {
+			if (barrel.isExploded()) {
+				continue;
+			}
+			const bdx = barrel.sprite.x - cx;
+			const bdy = barrel.sprite.y - cy;
+			if (bdx * bdx + bdy * bdy <= radiusSq) {
+				// Verzögert zünden für gestaffelten Effekt
+				this.time.delayedCall(150, () => {
+					barrel.takeDamage(999, (bx, by, br, bd) => {
+						this.onBarrelExplosion(bx, by, br, bd);
+					});
+				});
+			}
+		}
+	}
+
+	// ─── Boss-System ──────────────────────────────────────────────────────────
+
+	/**
+	 * Initialisiert das BossSystem und spawnt den level-spezifischen Boss.
+	 *
+	 * Level 1 → Der Nachbar (triggerX: 3300)
+	 * Level 2 → The Butcher King (triggerX: 3200)
+	 * Level 3 → Mega-Smoker 3000 (triggerX: 4200)
+	 *
+	 * Boss-Projektile nutzen einen eigenen Pool damit sie sich nicht mit
+	 * Gegner-Projektilen des WeaponSystems mischen.
+	 */
+	private initBossSystem(): void {
+		const bossPool = new ProjectilePool(this, "projectile_enemy");
+
+		this.bossSystem = new BossSystem(
+			this,
+			bossPool,
+			{
+				onBossDefeated: (_bossId) => {
+					// Level-Abschluss triggern — gleicher Mechanismus wie Level-End-Zone
+					this.levelCompletionSystem.complete();
+				},
+				onBossDamaged: (_bossId, _hp, _maxHp) => {
+					// HP-Bar wird intern vom BossSystem gerendert — kein extra UI-Event nötig
+				},
+				onPlayerDamage: (damage, invMs) => {
+					this.healthSystem.applyDamage(this.playerEntityId, damage, invMs);
+				},
+				spawnMeatMinion: (x, y) => {
+					this.spawnEnemy(getEnemyDefinition(ENEMY_IDS.WUERSTCHEN_ZOMBIE), x, y);
+				},
+			},
+			this.groundLayer,
+			this.fallbackGroup,
+		);
+
+		// Boss-Spawns level-abhängig
+		const groundY = (LEVEL_HEIGHT_TILES - 3) * TILE - 24;
+
+		let bossId: "der_nachbar" | "butcher_king" | "mega_smoker_3000" = "der_nachbar";
+		if (this.levelConfig.id === "level2") {
+			bossId = "butcher_king";
+		} else if (this.levelConfig.id === "level3") {
+			bossId = "mega_smoker_3000";
+		}
+
+		const bossSpawnX =
+			this.levelConfig.id === "level3" ? 4250 : this.levelConfig.id === "level2" ? 3250 : 3350;
+
+		const boss = this.bossSystem.spawnBoss(bossId, bossSpawnX, groundY);
+		this.bossSystem.setupBossTrigger(boss, this.player.sprite);
+		this.bossSystem.setupBossProjectileOverlap(this.player.sprite);
+
+		const playerPoolKeys = [
+			"projectile_grillmeister",
+			"projectile_smokey",
+			"projectile_vegan",
+			"projectile_baronin",
+		] as const;
+		this.bossSystem.setupBossOverlaps(playerPoolKeys, (key) => this.weaponSystem.getPool(key));
 	}
 
 	// ─── Checkpoint-Spawning ──────────────────────────────────────────────────
@@ -748,6 +1219,13 @@ export class GameScene extends Phaser.Scene {
 					return;
 				}
 
+				// Steak-Golem Schildblock: frontale Projektile werden abgeblockt
+				if (this.isShieldBlocking(enemyId, enemySprite, proj)) {
+					pool.recycle(proj);
+					this.flashShieldBlock(enemySprite);
+					return;
+				}
+
 				if (import.meta.env.DEV) {
 					// biome-ignore lint/suspicious/noConsole: Debug-Hit-Nachweis, wird vor Release entfernt
 					console.log("[HIT] Projektil trifft Gegner", enemyId, "Pool:", poolKey);
@@ -802,6 +1280,9 @@ export class GameScene extends Phaser.Scene {
 		// Tod für Level-Completion tracken
 		this.levelCompletionSystem.registerDeath();
 
+		// HeroStats: Death für aktuellen Helden persistieren
+		void this.persistHeroStat(this.activeHeroId, { deaths: 1 });
+
 		// Kurze Tode-Animation (Sprite blinkt) dann Respawn
 		this.player.sprite.setAlpha(0.3);
 		this.time.delayedCall(500, () => {
@@ -815,19 +1296,145 @@ export class GameScene extends Phaser.Scene {
 		if (sprite === undefined) {
 			return;
 		}
+
+		const def = this.enemyDefinitionMap.get(enemyId);
+
 		// Kill für Level-Completion tracken
 		this.levelCompletionSystem.registerKill();
+
+		// HeroStats: Kill für aktuellen Helden persistieren
+		void this.persistHeroStat(this.activeHeroId, { kills: 1 });
 
 		// Healthbar sofort entfernen
 		this.enemyHealthBars.get(enemyId)?.destroy();
 		this.enemyHealthBars.delete(enemyId);
+
+		// Chicken-Bomber: Kamikaze-Explosion beim Tod
+		if (def?.isKamikaze === true) {
+			this.triggerKamikazeExplosion(sprite.x, sprite.y);
+		}
 
 		// Tod-Animation: kurz blinken dann verschwinden
 		sprite.setTint(0xff0000);
 		this.time.delayedCall(200, () => {
 			sprite.destroy();
 			this.enemySprites.delete(enemyId);
+			this.enemyDefinitionMap.delete(enemyId);
 			this.em.destroy(enemyId);
+		});
+	}
+
+	/**
+	 * Kamikaze-Explosion des Chicken-Bombers.
+	 * AoE-Schaden im Radius von 64px — trifft Spieler, Gegner und Fässer.
+	 * Visuell: orangefarbener Feuerring + Screen-Shake.
+	 */
+	private triggerKamikazeExplosion(cx: number, cy: number): void {
+		const RADIUS = 64;
+		const DAMAGE = 35;
+		const radiusSq = RADIUS * RADIUS;
+
+		// Visueller Feuerring
+		const g = this.add.graphics();
+		g.setDepth(DEPTH.ENEMIES + 1);
+		g.fillStyle(0xff6600, 0.7);
+		g.fillCircle(cx, cy, RADIUS);
+		g.fillStyle(0xffcc00, 0.5);
+		g.fillCircle(cx, cy, RADIUS * 0.5);
+		this.tweens.add({
+			targets: g,
+			alpha: 0,
+			scaleX: 1.4,
+			scaleY: 1.4,
+			duration: 350,
+			onComplete: () => g.destroy(),
+		});
+
+		this.cameras.main.shake(180, 0.007);
+
+		// Spieler treffen
+		const pdx = this.player.sprite.x - cx;
+		const pdy = this.player.sprite.y - cy;
+		if (pdx * pdx + pdy * pdy <= radiusSq) {
+			this.healthSystem.applyDamage(this.playerEntityId, DAMAGE, 600);
+		}
+
+		// Andere Gegner treffen
+		for (const [entityId, s] of this.enemySprites) {
+			const dx = s.x - cx;
+			const dy = s.y - cy;
+			if (dx * dx + dy * dy <= radiusSq) {
+				const ai = this.em.get(entityId)?.getComponent<AIComponent>(COMPONENT_TYPES.AI);
+				if (ai?.state !== "dead") {
+					this.healthSystem.applyDamage(entityId, DAMAGE, 0);
+					this.flashEnemyHit(s);
+				}
+			}
+		}
+
+		// Fässer in Reichweite zünden (Chain-Reaktion)
+		for (const barrel of this.barrels) {
+			if (barrel.isExploded()) {
+				continue;
+			}
+			const bdx = barrel.sprite.x - cx;
+			const bdy = barrel.sprite.y - cy;
+			if (bdx * bdx + bdy * bdy <= radiusSq) {
+				this.time.delayedCall(100, () => {
+					barrel.takeDamage(999, (bx, by, br, bd) => this.onBarrelExplosion(bx, by, br, bd));
+				});
+			}
+		}
+	}
+
+	/**
+	 * Prüft ob ein Steak-Golem ein ankommendes Projektil mit seinem Schild blockiert.
+	 *
+	 * Bedingung: Gegner hat isShieldBlock=true UND das Projektil kommt von vorne
+	 * (Projektil-VelocityX und Golem-Blickrichtung sind entgegengesetzt).
+	 * Nur frontale Treffer auf gleicher Höhe (|dy| < 20px) werden geblockt —
+	 * Schüsse von oben/unten gehen durch.
+	 */
+	private isShieldBlocking(
+		enemyId: number,
+		enemySprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody,
+		proj: Phaser.Physics.Arcade.Image,
+	): boolean {
+		const def = this.enemyDefinitionMap.get(enemyId);
+		if (def?.isShieldBlock !== true) {
+			return false;
+		}
+
+		const ai = this.em.get(enemyId)?.getComponent<AIComponent>(COMPONENT_TYPES.AI);
+		if (ai === undefined || ai.state === "dead") {
+			return false;
+		}
+
+		// Höhendifferenz — Projektile von oben/unten passieren den Schild
+		const dy = Math.abs(proj.y - enemySprite.y);
+		if (dy > 20) {
+			return false;
+		}
+
+		// Golem schaut links (flipX=true) → schützt von rechts (proj.velocityX < 0 käme von rechts)
+		// Golem schaut rechts (flipX=false) → schützt von links (proj.velocityX > 0 käme von links)
+		const projVx = proj.body?.velocity?.x ?? 0;
+		const golemFacingRight = !enemySprite.flipX;
+
+		// Blockiert wenn Projektil von der Seite kommt auf die der Golem schaut
+		const projComesFromFront =
+			(golemFacingRight && projVx > 0) || (!golemFacingRight && projVx < 0);
+
+		return projComesFromFront;
+	}
+
+	/** Visuelles Feedback wenn der Steak-Golem ein Projektil blockt: blaues Schild-Flash. */
+	private flashShieldBlock(sprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody): void {
+		sprite.setTint(0x4fc3f7);
+		this.time.delayedCall(120, () => {
+			if (sprite.active) {
+				sprite.clearTint();
+			}
 		});
 	}
 
@@ -843,6 +1450,19 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	private onHeroSpawned(heroId: HeroId, spawnX: number, spawnY: number): void {
+		// HeroStats: Spielzeit des vorherigen Helden persistieren
+		const elapsedSeconds = Math.round((Date.now() - this.heroSessionStartMs) / 1000);
+		if (elapsedSeconds > 0) {
+			void this.persistHeroStat(this.activeHeroId, { playTimeSeconds: elapsedSeconds });
+		}
+
+		// Neuen Helden setzen und Session-Timer neu starten
+		this.activeHeroId = heroId;
+		this.heroSessionStartMs = Date.now();
+
+		// Fall-Tod-Flag zurücksetzen damit der nächste Held normal fallen kann
+		this.isFallingToDeath = false;
+
 		// Alten Entity aufräumen, neuen erstellen
 		this.em.destroy(this.playerEntityId);
 		this.playerEntityId = this.createPlayerEntity(heroId);
@@ -887,8 +1507,51 @@ export class GameScene extends Phaser.Scene {
 	}
 
 	private goToMenu(): void {
+		// HeroStats: Spielzeit beim Menu-Verlassen persistieren
+		const elapsedSeconds = Math.round((Date.now() - this.heroSessionStartMs) / 1000);
+		if (elapsedSeconds > 0) {
+			void this.persistHeroStat(this.activeHeroId, { playTimeSeconds: elapsedSeconds });
+		}
+		this.heroSessionStartMs = Date.now();
+
 		this.scene.stop(SCENE_KEYS.UI);
 		this.scene.start(SCENE_KEYS.MENU);
+	}
+
+	// ─── HeroStats-Persistierung ──────────────────────────────────────────────
+
+	/**
+	 * Persistiert einen Stat-Delta für einen bestimmten Helden im SaveState.
+	 * Addiert auf bestehende Werte (kein Überschreiben).
+	 *
+	 * @param heroId - Held dessen Stats aktualisiert werden
+	 * @param delta  - Partielle HeroStats die addiert werden (kills, deaths, playTimeSeconds)
+	 */
+	private async persistHeroStat(
+		heroId: HeroId,
+		delta: Partial<{ kills: number; deaths: number; playTimeSeconds: number }>,
+	): Promise<void> {
+		const mgr = SaveManager.getInstance();
+		const state = await mgr.load();
+		const existing = state.heroes.heroStats[heroId] ?? {
+			kills: 0,
+			deaths: 0,
+			playTimeSeconds: 0,
+		};
+		await mgr.save({
+			...state,
+			heroes: {
+				...state.heroes,
+				heroStats: {
+					...state.heroes.heroStats,
+					[heroId]: {
+						kills: existing.kills + (delta.kills ?? 0),
+						deaths: existing.deaths + (delta.deaths ?? 0),
+						playTimeSeconds: existing.playTimeSeconds + (delta.playTimeSeconds ?? 0),
+					},
+				},
+			},
+		});
 	}
 
 	// ─── Abgrund-Sensor ───────────────────────────────────────────────────────

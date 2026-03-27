@@ -13,9 +13,11 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | M1 Fundament & Prototyp | `[x]` Abgeschlossen |
 | M2 Core Loop & erster Held | `[x]` Abgeschlossen |
 | M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen |
-| M4 Helden-Roster & Freischalt-System | `[~]` In Bearbeitung |
+| M4 Helden-Roster & Freischalt-System | `[x]` Abgeschlossen |
+| M5 Gegner-Zoo & Bosse | `[x]` Abgeschlossen |
+| M6 Mobile-UX & Touch | `[ ]` Offen |
 
-**Nächste konkrete Aktion:** M4 fortsetzen — "Die Vegane Bedrohung" (Gemüsespeer + Tofu-Schild) implementieren. Danach BBQ-Baronin. Siehe `docs/MILESTONES.md`.
+**Nächste konkrete Aktion:** M6 starten — Virtual Joystick, Action-Buttons, Responsive Canvas-Scaling. Siehe `docs/MILESTONES.md`.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
@@ -24,25 +26,19 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 ## Session-Notizen (letzte Session: 2026-03-27)
 
 ### Was diese Session erledigt wurde ✅
-- **M4 gestartet: Smokey Joe vollständig implementiert**
-- `src/entities/heroes/index.ts` — Texture-Keys aller Helden auf hero-spezifische Suffixe umgestellt (`player_idle_smokey_joe` etc.), alle 4 Helden betroffen
-- `src/entities/Player.ts` — komplett refactored: hero-spezifische Animationen (`registerAnimationsForHero()`), `switchHero()` für Laufzeit-Wechsel, `heroDef` im Konstruktor
-- `src/scenes/GameScene.ts`:
-  - `new Player(...)` — erhält jetzt `getHeroDefinition(HERO_IDS.GRILLMEISTER)` als 4. Argument
-  - `RespawnSystem` — `HERO_IDS.SMOKEY_JOE` ins initiale Roster aufgenommen
-  - `onHeroSpawned()` — ruft `this.player.switchHero(this, getHeroDefinition(heroId))` auf + emittiert `UI_EVENTS.HERO_CHANGED`
-  - Projektil-Overlap — weg vom hardcoded `"projectile_grillmeister"`, jetzt Loop über alle 4 Spieler-Pools
-  - `tryFireSpecial()` — Smokey Joe bekommt 5-Projektil-Fächer (±0.6, ±0.3, 0), andere Helden bleiben bei 3-er-Fächer
+- **M5 vollständig abgeschlossen**
+- `src/entities/systems/BossSystem.ts` — NEU: vollständiges Boss-System (3 Bosse, Phasen-KI, HP-Bar, Trigger-Zones, Explosionen)
+- `src/scenes/GameScene.ts` — `initBossSystem()`: BossSystem instanziiert, Boss level-abhängig gespawnt (Nachbar/ButcherKing/MegaSmoker), Overlaps registriert
+- `src/scenes/GameScene.ts` — `update()`: `bossSystem.update()` aufgerufen
+- `src/scenes/GameScene.ts` — Shutdown-Handler: `bossSystem.destroy()` aufgerufen
+- `src/entities/enemies/index.ts` — `isShieldBlock` + `isKamikaze` Felder; Steak-Golem + Chicken-Bomber + Kebab-Drohne + Grillmeister-Rival Definitionen
+- `src/scenes/GameScene.ts` — `isShieldBlocking()`, `flashShieldBlock()`, `triggerKamikazeExplosion()`, Fall-Tod via `isFallingToDeath` + Y-Check
+- `src/entities/Player.ts` — `setCollideWorldBounds(false)` für Fall-Tod
+- `src/entities/ExplosiveBarrel.ts` — NEU: explodierende Fässer mit AoE + Chain-Reaktion
 - Alle Checks grün: `pnpm tsc --noEmit` ✓ | `pnpm biome check src/` ✓ | 90/90 Tests ✓
 
-### Offener Stand / Tech-Debt für M4
-| Thema | Notiz |
-|-------|-------|
-| Vegane Bedrohung | Nächster Task — Tofu-Schild Spezial-Logik fehlt noch |
-| BBQ-Baronin | Rotisserie-Spin nach Veganer Bedrohung |
-| Freischalt-System | Hero-Unlock via SaveState + Freischalt-Screen (nach allen Helden) |
-| Helden-Statistiken | Kills/Deaths/Spielzeit je Held im SaveState |
-| Vegane-Bedrohung Tofu-Schild | Special spawnt noch 3 Projektile statt echten Shield-Effekt |
+### Offener Stand / Tech-Debt für M5
+Keiner — M5 ist vollständig abgeschlossen. Gasflaschen-Erweiterung auf M7+ verschoben.
 
 ---
 

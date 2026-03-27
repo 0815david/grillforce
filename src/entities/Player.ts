@@ -25,7 +25,9 @@ export class Player {
 
 	public constructor(scene: Phaser.Scene, x: number, y: number, heroDef: HeroDefinition) {
 		this.sprite = scene.physics.add.sprite(x, y, heroDef.textureIdle, 0);
-		this.sprite.setCollideWorldBounds(true);
+		// Weltgrenzen-Kollision deaktivieren — Fall-Tod wird in GameScene per Y-Check gehandelt.
+		// Linke/Rechte Grenze wird durch das Tilemap-Level selbst begrenzt.
+		this.sprite.setCollideWorldBounds(false);
 		this.sprite.setGravityY(0); // Gravitation kommt von der Arcade-Physics-World
 		this.sprite.setScale(SPRITE_SCALE);
 		// setSize/setOffset arbeiten im unskalierten Textur-Koordinatenraum (48px-Basis).

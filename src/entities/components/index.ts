@@ -95,10 +95,13 @@ export interface AIComponent extends Component {
 	aggroRange: number;
 	attackRange: number;
 	patrolOriginX: number;
+	patrolOriginY: number;
 	patrolRadius: number;
 	patrolDirection: 1 | -1;
 	attackCooldownMs: number;
 	lastAttackAt: number;
+	/** Ignoriert Gravitation und Abgrund-Sensor — Bienen, Drohnen etc. */
+	isFlying: boolean;
 }
 
 export function createAIComponent(
@@ -107,6 +110,8 @@ export function createAIComponent(
 	patrolOriginX: number,
 	patrolRadius: number,
 	attackCooldownMs: number,
+	isFlying = false,
+	patrolOriginY = 0,
 ): AIComponent {
 	return {
 		type: COMPONENT_TYPES.AI,
@@ -114,9 +119,11 @@ export function createAIComponent(
 		aggroRange,
 		attackRange,
 		patrolOriginX,
+		patrolOriginY,
 		patrolRadius,
 		patrolDirection: 1,
 		attackCooldownMs,
 		lastAttackAt: 0,
+		isFlying,
 	};
 }

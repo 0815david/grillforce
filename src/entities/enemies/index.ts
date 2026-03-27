@@ -23,6 +23,22 @@ export interface EnemyDefinition {
 	/** true = schießt Projektile, false = Nahkampf */
 	readonly isRanged: boolean;
 
+	/** true = ignoriert Gravitation, bewegt sich frei in Y-Achse */
+	readonly isFlying: boolean;
+
+	/**
+	 * true = Steak-Golem-Schildblock: blockiert frontale Projektile wenn der Spieler
+	 * auf gleicher Höhe ist und der Golem in dessen Richtung schaut.
+	 * Projektile die von vorne kommen werden ohne Schaden recycled.
+	 */
+	readonly isShieldBlock: boolean;
+
+	/**
+	 * true = Kamikaze-Gegner (Chicken-Bomber): explodiert beim Tod mit AoE-Schaden.
+	 * GameScene registriert einen speziellen onEnemyDied-Hook für diese Typen.
+	 */
+	readonly isKamikaze: boolean;
+
 	// Assets
 	readonly textureKey: string;
 	readonly projectileKey: string | null;
@@ -40,6 +56,9 @@ export const ENEMY_DEFINITIONS: Readonly<Record<EnemyId, EnemyDefinition>> = {
 		attackCooldownMs: 1000,
 		attackDamage: 10,
 		isRanged: false,
+		isFlying: false,
+		isShieldBlock: false,
+		isKamikaze: false,
 		textureKey: "enemy_wuerstchen",
 		projectileKey: null,
 	},
@@ -54,6 +73,9 @@ export const ENEMY_DEFINITIONS: Readonly<Record<EnemyId, EnemyDefinition>> = {
 		attackCooldownMs: 1500,
 		attackDamage: 25,
 		isRanged: false,
+		isFlying: false,
+		isShieldBlock: true,
+		isKamikaze: false,
 		textureKey: "enemy_steak_golem",
 		projectileKey: null,
 	},
@@ -68,6 +90,9 @@ export const ENEMY_DEFINITIONS: Readonly<Record<EnemyId, EnemyDefinition>> = {
 		attackCooldownMs: 500,
 		attackDamage: 35,
 		isRanged: false,
+		isFlying: false,
+		isShieldBlock: false,
+		isKamikaze: true,
 		textureKey: "enemy_chicken_bomber",
 		projectileKey: null,
 	},
@@ -82,6 +107,9 @@ export const ENEMY_DEFINITIONS: Readonly<Record<EnemyId, EnemyDefinition>> = {
 		attackCooldownMs: 1200,
 		attackDamage: 12,
 		isRanged: true,
+		isFlying: false,
+		isShieldBlock: false,
+		isKamikaze: false,
 		textureKey: "enemy_grill_rival",
 		projectileKey: "projectile_enemy",
 	},
@@ -96,8 +124,28 @@ export const ENEMY_DEFINITIONS: Readonly<Record<EnemyId, EnemyDefinition>> = {
 		attackCooldownMs: 1500,
 		attackDamage: 8,
 		isRanged: true,
+		isFlying: true,
+		isShieldBlock: false,
+		isKamikaze: false,
 		textureKey: "enemy_kebab_drone",
 		projectileKey: "projectile_enemy",
+	},
+	[ENEMY_IDS.BEE]: {
+		id: ENEMY_IDS.BEE,
+		name: "Grillgarten-Biene",
+		maxHp: 20,
+		speed: 150,
+		aggroRange: 0, // verfolgt niemanden — patrouilliert nur
+		attackRange: 20,
+		patrolRadius: 100,
+		attackCooldownMs: 800,
+		attackDamage: 8,
+		isRanged: false,
+		isFlying: true,
+		isShieldBlock: false,
+		isKamikaze: false,
+		textureKey: "enemy_bee",
+		projectileKey: null,
 	},
 } as const;
 
