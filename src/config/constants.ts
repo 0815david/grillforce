@@ -13,6 +13,10 @@ export type SceneKey = (typeof SCENE_KEYS)[keyof typeof SCENE_KEYS];
 // Tile-Größe — NIEMALS mischen
 export const TILE_SIZE = 16 as const;
 
+// Sprite-Skalierung — gilt für Spieler, Gegner und Projektile
+// Sprites sind 48×48px natürlich; bei 0.5 → effektiv 24×24px auf dem Canvas
+export const SPRITE_SCALE = 0.5 as const;
+
 // Held-IDs
 export const HERO_IDS = {
 	GRILLMEISTER: "grillmeister",

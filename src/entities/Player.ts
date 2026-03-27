@@ -1,4 +1,4 @@
-import { PHYSICS } from "@/config/constants";
+import { PHYSICS, SPRITE_SCALE } from "@/config/constants";
 import type { PlayerInput } from "@/input/TouchControls";
 import type Phaser from "phaser";
 
@@ -20,8 +20,10 @@ export class Player {
 		this.sprite = scene.physics.add.sprite(x, y, "player_idle", 0);
 		this.sprite.setCollideWorldBounds(true);
 		this.sprite.setGravityY(0); // Gravitation kommt von der Arcade-Physics-World
-		this.sprite.body.setSize(36, 42); // Hitbox ~75% der 48px-Textur
-		this.sprite.body.setOffset(6, 4);
+		this.sprite.setScale(SPRITE_SCALE);
+		// Hitbox im Textur-Koordinatenraum (48px-Basis), entspricht ~75% der skalierten Größe
+		this.sprite.body.setSize(18, 21);
+		this.sprite.body.setOffset(3, 2);
 
 		this.registerAnimations(scene);
 	}

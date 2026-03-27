@@ -1,4 +1,4 @@
-import { DEPTH } from "@/config/constants";
+import { DEPTH, SPRITE_SCALE } from "@/config/constants";
 import Phaser from "phaser";
 
 /**
@@ -73,6 +73,7 @@ export class ProjectilePool {
 		projectile.setActive(true);
 		projectile.setVisible(true);
 		projectile.setDepth(DEPTH.PROJECTILES);
+		projectile.setScale(SPRITE_SCALE);
 		if (projectile.body !== null) {
 			projectile.body.enable = true;
 		}

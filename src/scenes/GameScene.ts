@@ -7,7 +7,14 @@ import {
 	createTileTextures,
 } from "@/assets/PlaceholderAssets";
 import { ParallaxBackground } from "@/background/ParallaxBackground";
-import { DEPTH, ENEMY_IDS, HERO_IDS, SCENE_KEYS, UI_EVENTS } from "@/config/constants";
+import {
+	DEPTH,
+	ENEMY_IDS,
+	HERO_IDS,
+	SCENE_KEYS,
+	SPRITE_SCALE,
+	UI_EVENTS,
+} from "@/config/constants";
 import type { HeroId } from "@/config/constants";
 import { EntityManager } from "@/entities/EntityManager";
 import { Player } from "@/entities/Player";
@@ -527,9 +534,10 @@ export class GameScene extends Phaser.Scene {
 		const sprite = this.physics.add.sprite(x, y, def.textureKey);
 		sprite.setDepth(DEPTH.ENEMIES);
 		sprite.setCollideWorldBounds(true);
-		// 48px Texturen, kein Scale nötig. Hitbox ~80% der Sprite-Größe.
-		sprite.body.setSize(38, 40);
-		sprite.body.setOffset(5, 4);
+		sprite.setScale(SPRITE_SCALE);
+		// Hitbox im Textur-Koordinatenraum (48px-Basis), skaliert auf ~80% der visuellen Größe
+		sprite.body.setSize(19, 20);
+		sprite.body.setOffset(3, 2);
 
 		// Kollision mit Boden
 		if (this.groundLayer !== null) {
