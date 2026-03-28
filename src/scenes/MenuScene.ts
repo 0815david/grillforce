@@ -1,4 +1,5 @@
 import { SCENE_KEYS } from "@/config/constants";
+import { AudioManager, MUSIC_KEYS } from "@/managers/AudioManager";
 import Phaser from "phaser";
 
 /**
@@ -14,6 +15,13 @@ export class MenuScene extends Phaser.Scene {
 	public create(): void {
 		const { width, height } = this.scale;
 		const cx = width / 2;
+
+		// AudioManager initialisieren + Menü-Musik starten
+		void AudioManager.getInstance()
+			.init(this)
+			.then(() => {
+				AudioManager.getInstance().playMusic(MUSIC_KEYS.MENU);
+			});
 
 		// Hintergrund
 		this.add.rectangle(0, 0, width, height, 0x1a0a00).setOrigin(0, 0);
@@ -40,7 +48,7 @@ export class MenuScene extends Phaser.Scene {
 
 		// Play-Button
 		const playBtn = this.add
-			.text(cx, height * 0.6, "[ SPIELEN ]", {
+			.text(cx, height * 0.57, "[ SPIELEN ]", {
 				fontSize: "28px",
 				color: "#ffffff",
 				fontFamily: "monospace",
@@ -59,14 +67,29 @@ export class MenuScene extends Phaser.Scene {
 		});
 
 		playBtn.on("pointerdown", () => {
-			// Held-Auswahl-Screen starten — HeroSelectScene speichert lastPlayedHero
-			// und startet dann die Cutscene → GameScene
+			AudioManager.getInstance().stopMusic();
 			this.scene.start(SCENE_KEYS.HERO_SELECT);
+		});
+
+		// Settings-Button
+		const settingsBtn = this.add
+			.text(cx, height * 0.72, "[ EINSTELLUNGEN ]", {
+				fontSize: "14px",
+				color: "#aaaaaa",
+				fontFamily: "monospace",
+			})
+			.setOrigin(0.5)
+			.setInteractive({ useHandCursor: true });
+
+		settingsBtn.on("pointerover", () => settingsBtn.setColor("#ff6600"));
+		settingsBtn.on("pointerout", () => settingsBtn.setColor("#aaaaaa"));
+		settingsBtn.on("pointerdown", () => {
+			this.scene.start(SCENE_KEYS.SETTINGS, { fromPause: false });
 		});
 
 		// Version
 		this.add
-			.text(width - 10, height - 10, "v0.1.0 — M0 Scaffold", {
+			.text(width - 10, height - 10, "v0.7.0 — M6 Touch & M7 Audio", {
 				fontSize: "10px",
 				color: "#666666",
 				fontFamily: "monospace",

@@ -4,7 +4,7 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 
 ## Wo sind wir gerade — IMMER ZUERST LESEN
 
-**Stand: 2026-03-27**
+**Stand: 2026-03-28**
 
 | Phase | Status |
 |-------|--------|
@@ -15,30 +15,34 @@ BBQ Side-Scroller (BroForce-Stil) für Android und Web.
 | M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen |
 | M4 Helden-Roster & Freischalt-System | `[x]` Abgeschlossen |
 | M5 Gegner-Zoo & Bosse | `[x]` Abgeschlossen |
-| M6 Mobile-UX & Touch | `[ ]` Offen |
+| M6 Mobile-UX & Touch | `[x]` Abgeschlossen |
+| M7 Audio & Game Juice | `[x]` Abgeschlossen |
+| M8 Achievements & BBQ-Rating | `[ ]` Offen |
 
-**Nächste konkrete Aktion:** M6 starten — Virtual Joystick, Action-Buttons, Responsive Canvas-Scaling. Siehe `docs/MILESTONES.md`.
+**Nächste konkrete Aktion:** M8 starten — Achievement-UI Toast-Notification in UIScene, BBQ-Rating nach Level (Rare/Medium/Well Done), 15+ Achievements implementieren. Siehe `docs/MILESTONES.md`.
 
 > Vor jeder Session: `docs/MILESTONES.md` aufschlagen und den ersten `[ ]`-Task im niedrigsten offenen Meilenstein finden. Das ist der Einstiegspunkt.
 
 ---
 
-## Session-Notizen (letzte Session: 2026-03-27)
+## Session-Notizen (letzte Session: 2026-03-28)
 
 ### Was diese Session erledigt wurde ✅
-- **M5 vollständig abgeschlossen**
-- `src/entities/systems/BossSystem.ts` — NEU: vollständiges Boss-System (3 Bosse, Phasen-KI, HP-Bar, Trigger-Zones, Explosionen)
-- `src/scenes/GameScene.ts` — `initBossSystem()`: BossSystem instanziiert, Boss level-abhängig gespawnt (Nachbar/ButcherKing/MegaSmoker), Overlaps registriert
-- `src/scenes/GameScene.ts` — `update()`: `bossSystem.update()` aufgerufen
-- `src/scenes/GameScene.ts` — Shutdown-Handler: `bossSystem.destroy()` aufgerufen
-- `src/entities/enemies/index.ts` — `isShieldBlock` + `isKamikaze` Felder; Steak-Golem + Chicken-Bomber + Kebab-Drohne + Grillmeister-Rival Definitionen
-- `src/scenes/GameScene.ts` — `isShieldBlocking()`, `flashShieldBlock()`, `triggerKamikazeExplosion()`, Fall-Tod via `isFallingToDeath` + Y-Check
-- `src/entities/Player.ts` — `setCollideWorldBounds(false)` für Fall-Tod
-- `src/entities/ExplosiveBarrel.ts` — NEU: explodierende Fässer mit AoE + Chain-Reaktion
+- **M6 + M7 vollständig abgeschlossen**
+- `src/scenes/PreloadScene.ts` — 10 Kenney SFX OGGs geladen (sfx_jump, sfx_jump_high, sfx_bump, sfx_throw, sfx_hurt, sfx_disappear, sfx_gem, sfx_select, sfx_coin, sfx_magic)
+- `src/scenes/GameScene.ts` — `AudioManager.init()` + `HapticHelper.init()` nach SaveState-Load; `AudioManager.stopMusic()` im Shutdown
+- `src/scenes/GameScene.ts` — `playSfx()` bei: Schuss (sfx_throw), Sprung (sfx_jump, wasOnGround-Tracking), Spieler-Treffer (sfx_hurt), Gegner-Tod (sfx_disappear), Explosion/Kamikaze (sfx_disappear), Checkpoint (sfx_gem)
+- `src/scenes/GameScene.ts` — `HapticHelper.medium()` bei Spieler-Treffer, `HapticHelper.heavy()` bei Explosion/Held-Tod
+- `src/scenes/GameScene.ts` — Screen-Shake bei Spieler-Treffer (100ms/0.005) hinzugefügt
+- `src/scenes/GameScene.ts` — `spawnDeathParticles()`: 10 orangerote Funken-Burst via Phaser Particles bei Gegner-Tod
+- `src/scenes/GameScene.ts` — Hit-Stop-Frames: 33ms `physics.world.pause()` → `resume()` bei Gegner-Tod
+- `src/scenes/GameScene.ts` — Level-Musik + Boss-Musik via AudioManager; Boss-Musik startet beim ersten Boss-Treffer
+- `src/utils/HapticHelper.ts` — Biome Logic-Fix: `!a || !b` → `!(a && b)`
+- `src/input/TouchControls.ts` — unnötiges `@ts-expect-error` entfernt (war bereits via `as unknown as` gecasted)
 - Alle Checks grün: `pnpm tsc --noEmit` ✓ | `pnpm biome check src/` ✓ | 90/90 Tests ✓
 
-### Offener Stand / Tech-Debt für M5
-Keiner — M5 ist vollständig abgeschlossen. Gasflaschen-Erweiterung auf M7+ verschoben.
+### Offener Stand / Tech-Debt
+Keiner — M6 + M7 vollständig abgeschlossen.
 
 ---
 

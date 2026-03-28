@@ -20,6 +20,20 @@ export class PreloadScene extends Phaser.Scene {
 		this.load.tilemapTiledJSON("level1", "assets/tilemaps/level1.json");
 		this.load.tilemapTiledJSON("level2", "assets/tilemaps/level2.json");
 		this.load.tilemapTiledJSON("level3", "assets/tilemaps/level3.json");
+
+		// SFX — Kenney Platformer Sounds (CC0)
+		// Hinweis: sfx_jump-high hat Bindestrich im Dateinamen → Key trotzdem ohne
+		const sfxBase = "assets/tilesets/kenney_platformer/Sounds";
+		this.load.audio("sfx_jump", `${sfxBase}/sfx_jump.ogg`);
+		this.load.audio("sfx_jump_high", `${sfxBase}/sfx_jump-high.ogg`);
+		this.load.audio("sfx_bump", `${sfxBase}/sfx_bump.ogg`);
+		this.load.audio("sfx_throw", `${sfxBase}/sfx_throw.ogg`);
+		this.load.audio("sfx_hurt", `${sfxBase}/sfx_hurt.ogg`);
+		this.load.audio("sfx_disappear", `${sfxBase}/sfx_disappear.ogg`);
+		this.load.audio("sfx_gem", `${sfxBase}/sfx_gem.ogg`);
+		this.load.audio("sfx_select", `${sfxBase}/sfx_select.ogg`);
+		this.load.audio("sfx_coin", `${sfxBase}/sfx_coin.ogg`);
+		this.load.audio("sfx_magic", `${sfxBase}/sfx_magic.ogg`);
 	}
 
 	public create(): void {

@@ -43,8 +43,10 @@ import { RESPAWN_EVENTS, RespawnSystem } from "@/entities/systems/RespawnSystem"
 import { WeaponSystem } from "@/entities/systems/WeaponSystem";
 import { TOUCH_INPUT_EVENT } from "@/input/TouchControls";
 import type { PlayerInput } from "@/input/TouchControls";
+import { AudioManager, MUSIC_KEYS, SFX_KEYS } from "@/managers/AudioManager";
 import { SaveManager } from "@/save/SaveManager";
 import { EnemyHealthBar } from "@/ui/EnemyHealthBar";
+import { HapticHelper } from "@/utils/HapticHelper";
 import Phaser from "phaser";
 
 const LEVEL_HEIGHT_TILES = 20;
@@ -167,8 +169,11 @@ export class GameScene extends Phaser.Scene {
 	/** Verhindert mehrfaches Auslösen des Fall-Tods bevor der Respawn greift. */
 	private isFallingToDeath = false;
 
+	/** Tracking ob Spieler im letzten Frame am Boden war — für Sprung-SFX. */
+	private wasOnGround = true;
+
 	private onEscPressed = (): void => {
-		this.goToMenu();
+		this.openPause();
 	};
 
 	public init(data: { levelId?: string }): void {
@@ -223,6 +228,11 @@ export class GameScene extends Phaser.Scene {
 			.then((state) => {
 				const startHeroId = state.heroes.lastPlayedHero;
 				const unlockedHeroes = state.heroes.unlockedHeroes;
+
+				// AudioManager + HapticHelper mit Settings aus SaveState initialisieren
+				void AudioManager.getInstance().init(this);
+				HapticHelper.init(state.settings.hapticEnabled);
+
 				this.initGame(startHeroId, unlockedHeroes, levelW, levelH);
 				this.isInitialized = true;
 			});
@@ -373,6 +383,10 @@ export class GameScene extends Phaser.Scene {
 						hp: remainingHp,
 						maxHp: health?.maxHp ?? remainingHp,
 					});
+					// SFX + Haptic + Screen-Shake bei Spieler-Treffer
+					AudioManager.getInstance().playSfx(SFX_KEYS.HIT);
+					HapticHelper.medium();
+					this.cameras.main.shake(100, 0.005);
 				}
 			},
 		);
@@ -391,6 +405,15 @@ export class GameScene extends Phaser.Scene {
 		// Boss-System initialisieren (level-abhängig)
 		this.initBossSystem();
 
+		// Level-Musik starten
+		const musicKey =
+			this.levelConfig.id === "level3"
+				? MUSIC_KEYS.LEVEL2
+				: this.levelConfig.id === "level2"
+					? MUSIC_KEYS.LEVEL2
+					: MUSIC_KEYS.LEVEL1;
+		AudioManager.getInstance().playMusic(musicKey);
+
 		// Cleanup bei Shutdown
 		this.events.once("shutdown", () => {
 			this.input.keyboard
@@ -398,6 +421,7 @@ export class GameScene extends Phaser.Scene {
 				.off("down", this.onEscPressed);
 			this.keyP?.off("down", this.onEscPressed);
 			this.game.events.off(TOUCH_INPUT_EVENT);
+			AudioManager.getInstance().stopMusic();
 			this.parallaxBg.destroy();
 			for (const bar of this.enemyHealthBars.values()) {
 				bar.destroy();
@@ -458,6 +482,13 @@ export class GameScene extends Phaser.Scene {
 		// Spieler-Movement
 		this.player.update(mergedInput, delta);
 
+		// Sprung-SFX: Spieler hebt ab (war am Boden, ist jetzt in der Luft)
+		const onGround = this.player.sprite.body.blocked.down;
+		if (this.wasOnGround && !onGround && this.player.sprite.body.velocity.y < 0) {
+			AudioManager.getInstance().playSfx(SFX_KEYS.JUMP);
+		}
+		this.wasOnGround = onGround;
+
 		// Parallax updaten
 		this.parallaxBg.update(this.cameras.main.scrollX);
 
@@ -474,7 +505,7 @@ export class GameScene extends Phaser.Scene {
 			const projX = this.player.sprite.x + (facingRight ? 24 : -24);
 			const projY = this.player.sprite.y;
 
-			this.weaponSystem.tryFire(
+			const fired = this.weaponSystem.tryFire(
 				this.playerEntityId,
 				projX,
 				projY,
@@ -483,6 +514,9 @@ export class GameScene extends Phaser.Scene {
 				heroDef.textureProjectile,
 				time,
 			);
+			if (fired) {
+				AudioManager.getInstance().playSfx(SFX_KEYS.SHOOT);
+			}
 		}
 
 		// Spezial-Attacke (X / Touch-SPEZ)
@@ -978,6 +1012,10 @@ export class GameScene extends Phaser.Scene {
 	private onBarrelExplosion(cx: number, cy: number, radius: number, damage: number): void {
 		const radiusSq = radius * radius;
 
+		// Explosion SFX + Haptic
+		AudioManager.getInstance().playSfx(SFX_KEYS.EXPLOSION);
+		HapticHelper.heavy();
+
 		// Gegner im Radius treffen
 		for (const [entityId, sprite] of this.enemySprites) {
 			const dx = sprite.x - cx;
@@ -1040,7 +1078,9 @@ export class GameScene extends Phaser.Scene {
 					this.levelCompletionSystem.complete();
 				},
 				onBossDamaged: (_bossId, _hp, _maxHp) => {
-					// HP-Bar wird intern vom BossSystem gerendert — kein extra UI-Event nötig
+					// HP-Bar wird intern vom BossSystem gerendert — kein extra UI-Event nötig.
+					// Boss-Musik starten wenn noch nicht aktiv (erster Treffer = Boss-Fight hat begonnen)
+					AudioManager.getInstance().playMusic(MUSIC_KEYS.BOSS);
 				},
 				onPlayerDamage: (damage, invMs) => {
 					this.healthSystem.applyDamage(this.playerEntityId, damage, invMs);
@@ -1050,6 +1090,7 @@ export class GameScene extends Phaser.Scene {
 				},
 			},
 			this.groundLayer,
+			this.platformLayer,
 			this.fallbackGroup,
 		);
 
@@ -1118,6 +1159,7 @@ export class GameScene extends Phaser.Scene {
 				const activated = this.checkpointSystem.activate(cpSprite);
 				if (activated) {
 					this.cameras.main.shake(150, 0.005);
+					AudioManager.getInstance().playSfx(SFX_KEYS.CHECKPOINT);
 				}
 			});
 		}
@@ -1283,6 +1325,10 @@ export class GameScene extends Phaser.Scene {
 		// HeroStats: Death für aktuellen Helden persistieren
 		void this.persistHeroStat(this.activeHeroId, { deaths: 1 });
 
+		// SFX + Haptic bei Held-Tod
+		AudioManager.getInstance().playSfx(SFX_KEYS.HERO_DEATH);
+		HapticHelper.heavy();
+
 		// Kurze Tode-Animation (Sprite blinkt) dann Respawn
 		this.player.sprite.setAlpha(0.3);
 		this.time.delayedCall(500, () => {
@@ -1309,13 +1355,24 @@ export class GameScene extends Phaser.Scene {
 		this.enemyHealthBars.get(enemyId)?.destroy();
 		this.enemyHealthBars.delete(enemyId);
 
+		// SFX beim Gegner-Tod
+		AudioManager.getInstance().playSfx(SFX_KEYS.EXPLOSION, 0.6);
+
 		// Chicken-Bomber: Kamikaze-Explosion beim Tod
 		if (def?.isKamikaze === true) {
 			this.triggerKamikazeExplosion(sprite.x, sprite.y);
 		}
 
-		// Tod-Animation: kurz blinken dann verschwinden
-		sprite.setTint(0xff0000);
+		// Death-Effekt: orangerot Tint + Partikel-Burst
+		sprite.setTint(0xff4400);
+		this.spawnDeathParticles(sprite.x, sprite.y);
+
+		// Hit-Stop: 2 Frames (~33ms) Welt-Pause bei Treffer für Punch-Feeling
+		this.physics.world.pause();
+		this.time.delayedCall(33, () => {
+			this.physics.world.resume();
+		});
+
 		this.time.delayedCall(200, () => {
 			sprite.destroy();
 			this.enemySprites.delete(enemyId);
@@ -1351,6 +1408,10 @@ export class GameScene extends Phaser.Scene {
 		});
 
 		this.cameras.main.shake(180, 0.007);
+
+		// Explosion SFX + Haptic
+		AudioManager.getInstance().playSfx(SFX_KEYS.EXPLOSION);
+		HapticHelper.heavy();
 
 		// Spieler treffen
 		const pdx = this.player.sprite.x - cx;
@@ -1449,6 +1510,41 @@ export class GameScene extends Phaser.Scene {
 		});
 	}
 
+	/**
+	 * Spawnt einen kleinen Partikel-Burst als BBQ-Blut / Grilleffekt beim Gegner-Tod.
+	 * Nutzt Phaser's built-in Particles API — kein extra Asset nötig (Graphics-Textur).
+	 * 8–12 orangerote Funken die nach außen fliegen und schnell verblassen.
+	 */
+	private spawnDeathParticles(cx: number, cy: number): void {
+		// Einfache Rechteck-Textur für Partikel (falls noch nicht vorhanden)
+		const PART_TEX = "particle_spark";
+		if (!this.textures.exists(PART_TEX)) {
+			const gfx = this.make.graphics({ x: 0, y: 0 });
+			gfx.fillStyle(0xff6600, 1);
+			gfx.fillRect(0, 0, 4, 4);
+			gfx.generateTexture(PART_TEX, 4, 4);
+			gfx.destroy();
+		}
+
+		const emitter = this.add.particles(cx, cy, PART_TEX, {
+			speed: { min: 60, max: 160 },
+			angle: { min: 0, max: 360 },
+			scale: { start: 1.2, end: 0 },
+			alpha: { start: 1, end: 0 },
+			lifespan: 400,
+			quantity: 10,
+			gravityY: 200,
+			emitting: false,
+		});
+		emitter.setDepth(DEPTH.ENEMIES + 2);
+		emitter.explode(10, 0, 0);
+
+		// Emitter nach Lifetime aufräumen
+		this.time.delayedCall(500, () => {
+			emitter.destroy();
+		});
+	}
+
 	private onHeroSpawned(heroId: HeroId, spawnX: number, spawnY: number): void {
 		// HeroStats: Spielzeit des vorherigen Helden persistieren
 		const elapsedSeconds = Math.round((Date.now() - this.heroSessionStartMs) / 1000);
@@ -1516,6 +1612,14 @@ export class GameScene extends Phaser.Scene {
 
 		this.scene.stop(SCENE_KEYS.UI);
 		this.scene.start(SCENE_KEYS.MENU);
+	}
+
+	/** Öffnet das Pause-Menü als überlagerte Scene — GameScene läuft weiter im Hintergrund. */
+	private openPause(): void {
+		if (this.isGameOver || !this.isInitialized) {
+			return;
+		}
+		this.scene.launch(SCENE_KEYS.PAUSE);
 	}
 
 	// ─── HeroStats-Persistierung ──────────────────────────────────────────────

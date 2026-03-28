@@ -94,6 +94,11 @@ class Boss {
 	public trigger(): void {
 		this.triggered = true;
 		this.sprite.setActive(true).setVisible(true);
+		// Physik wieder aktivieren — Body + Gravity einschalten
+		this.sprite.body.enable = true;
+		this.sprite.body.setAllowGravity(true);
+		// Velocity auf 0 zurücksetzen damit kein akkumulierter Fall-Impuls wirkt
+		this.sprite.body.setVelocity(0, 0);
 	}
 
 	public takeDamage(damage: number): boolean {
@@ -449,6 +454,7 @@ export class BossSystem {
 	private readonly callbacks: BossCallbacks;
 	private readonly pool: ProjectilePool;
 	private readonly groundLayer: Phaser.Tilemaps.TilemapLayer | null;
+	private readonly platformLayer: Phaser.Tilemaps.TilemapLayer | null;
 	private readonly fallbackGroup: Phaser.Physics.Arcade.StaticGroup | null;
 
 	/** HP-Balken-Grafik für den aktiven Boss (oben auf dem Bildschirm) */
@@ -461,12 +467,14 @@ export class BossSystem {
 		pool: ProjectilePool,
 		callbacks: BossCallbacks,
 		groundLayer: Phaser.Tilemaps.TilemapLayer | null,
+		platformLayer: Phaser.Tilemaps.TilemapLayer | null,
 		fallbackGroup: Phaser.Physics.Arcade.StaticGroup | null,
 	) {
 		this.scene = scene;
 		this.pool = pool;
 		this.callbacks = callbacks;
 		this.groundLayer = groundLayer;
+		this.platformLayer = platformLayer;
 		this.fallbackGroup = fallbackGroup;
 	}
 
@@ -490,10 +498,18 @@ export class BossSystem {
 		sprite.body.setSize(44, 44);
 		sprite.body.setOffset(2, 2);
 		sprite.setActive(false).setVisible(false);
+		// Physik deaktivieren solange Boss noch nicht getriggert ist —
+		// setActive(false) allein reicht nicht, weil Phaser dann die Body-Kollision
+		// deaktiviert aber Gravity weiter wirkt → Boss fällt durch den Boden.
+		sprite.body.enable = false;
+		sprite.body.setAllowGravity(false);
 
 		// Boden-Kollision
 		if (this.groundLayer !== null) {
 			this.scene.physics.add.collider(sprite, this.groundLayer);
+		}
+		if (this.platformLayer !== null) {
+			this.scene.physics.add.collider(sprite, this.platformLayer);
 		}
 		if (this.fallbackGroup !== null) {
 			this.scene.physics.add.collider(sprite, this.fallbackGroup);

@@ -79,6 +79,11 @@ export class UIScene extends Phaser.Scene {
 		// Touch-Controls
 		this.touchControls = new TouchControls(this);
 
+		// Bei Canvas-Resize (Landscape-Rotation, Browser-Resize) Controls neu positionieren
+		this.scale.on("resize", () => {
+			this.touchControls.resize();
+		});
+
 		// GameScene-Events lauschen
 		const gameScene = this.scene.get(SCENE_KEYS.GAME);
 		if (gameScene !== null) {

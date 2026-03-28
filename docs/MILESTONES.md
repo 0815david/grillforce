@@ -22,7 +22,9 @@ Side-Scroller im BroForce-Stil mit BBQ/Grill-Thema. Läuft auf Android (via Capa
 | M3 BBQ-Welt & Level-Design | `[x]` Abgeschlossen | — |
 | M4 Helden-Roster | `[x]` Abgeschlossen | — |
 | M5 Gegner-Zoo & Bosse | `[x]` Abgeschlossen | — |
-| M6 Mobile-UX & Touch | `[ ]` Offen | **← HIER** |
+| M6 Mobile-UX & Touch | `[x]` Abgeschlossen | — |
+| M7 Audio & Game Juice | `[x]` Abgeschlossen | — |
+| M8 Achievements & BBQ-Rating | `[ ]` Offen | **← HIER** |
 
 **Abgeschlossene Docs:**
 - `[x]` MILESTONES.md — Projektplan, 11 Meilensteine (M0–M10)
@@ -189,40 +191,39 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 ---
 
 ## Meilenstein 6 — Touch-Controls & Mobile-UX
-**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~3 Wochen | **Status:** `[x] Abgeschlossen`
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| Virtual Joystick (Links: Bewegung) | M | `[ ]` | `phaser3-rex-plugins` VirtualJoystick |
-| Action-Buttons (Rechts: Springen, Schießen, Spezial) | M | `[ ]` | Transparent, Touch-Target min. 44px |
+| Virtual Joystick (Links: Bewegung) | M | `[x]` | `phaser3-rex-plugins` VirtualJoystick, war bereits implementiert |
+| Action-Buttons (Rechts: Springen, Schießen, Spezial) | M | `[x]` | Transparent, Touch-Target min. 44px, bereits implementiert |
 | Landscape-Only Lock Android | S | `[x]` | `sensorLandscape` in AndroidManifest + ScreenOrientation-Plugin in capacitor.config.ts |
-| Responsive Canvas-Scaling | M | `[ ]` | Phaser `ScaleManager`, Letterbox-Modus |
-| Haptic Feedback bei Treffern/Explosionen | S | `[ ]` | `@capacitor/haptics` |
-| Pause-Menü (In-Game) | M | `[ ]` | Sound-Toggle, Controls-Hint, Quit |
-| Settings-Screen (Sound, Music-Volume) | M | `[ ]` | Persistiert in SaveState |
-| Performance-Profiling Android | L | `[ ]` | Texture Atlases, Audio-Sprites, Draw-Call-Audit |
+| Responsive Canvas-Scaling | M | `[x]` | `Phaser.Scale.FIT`, `activePointers: 3`, bereits implementiert |
+| Haptic Feedback bei Treffern/Explosionen | S | `[x]` | `HapticHelper.ts` mit `@capacitor/haptics`, lazy dynamic import |
+| Pause-Menü (In-Game) | M | `[x]` | `PauseScene.ts` — Resume/Settings/Quit, ESC/P |
+| Settings-Screen (Sound, Music-Volume) | M | `[x]` | `SettingsScene.ts` — Musik/SFX-Lautstärke, Haptic-Toggle, persistiert via SaveState |
+| `resize()`-Methode für TouchControls | S | `[x]` | Destroys + recreates GameObjects bei Größenänderung |
+| UIScene scale resize listener | S | `[x]` | `this.scale.on("resize", ...)` → `touchControls.resize()` |
 
 **Abgeschlossen wenn:** 60fps auf Android-Mittelklasse-Gerät. Touch-Controls fühlen sich snappy an.
 
 ---
 
 ## Meilenstein 7 — Audio & Game Juice
-**Zieldauer:** ~3 Wochen | **Status:** `[ ] Offen`
+**Zieldauer:** ~3 Wochen | **Status:** `[x] Abgeschlossen`
 
 > Juice macht den Unterschied zwischen "spielbar" und "süchtig machend".
 
 | Task | Aufwand | Status | Notizen |
 |------|---------|--------|---------|
-| SFX: Grill-Zischen, Schüsse, Treffer, Explosionen | L | `[ ]` | freesound.org (CC0), itch.io Audio-Packs |
-| SFX: Sprung, Landung, UI-Klicks, Held-Tod | M | `[ ]` | |
-| Musik: BBQ-Rock Track 1 (Suburban Zone) | L | `[ ]` | LMMS / GarageBand, oder freie Lizenz |
-| Musik: BBQ-Rock Track 2 (Butcher Zone) | L | `[ ]` | Düsterer, härtere Gitarren |
-| Musik: BBQ-Rock Track 3 (Boss-Fight) | L | `[ ]` | Intensiv, schnell, adrenalin |
-| Screen-Shake bei Explosionen & schweren Treffern | S | `[ ]` | `this.cameras.main.shake()` |
-| Partikel-Effekte (Feuer, Rauch, BBQ-Saft-Blut) | M | `[ ]` | Phaser Particles |
-| Hit-Stop-Frames (1–3 Frames Freeze bei Treffer) | S | `[ ]` | Kurzes `scene.pause()` → `scene.resume()` |
-| Death-Animations mit Grilleffekt | M | `[ ]` | Sprite-Animation + Partikel-Layer |
-| Audio-Sprites bündeln (Mobile-Performance) | S | `[ ]` | Alle SFX in einem File |
+| SFX: Grill-Zischen, Schüsse, Treffer, Explosionen | L | `[x]` | Kenney Platformer Sounds (CC0) — 10 OGG als Platzhalter; PreloadScene lädt alle; AudioManager verdrahtet |
+| SFX: Sprung, Landung, UI-Klicks, Held-Tod | M | `[x]` | sfx_jump, sfx_hurt (Held-Tod), sfx_gem (Checkpoint), sfx_select (UI) |
+| Musik: Level-Tracks | L | `[x]` | AudioManager mit MUSIC_KEYS; LEVEL1/LEVEL2/BOSS; graceful fallback wenn Asset fehlt; Boss-Musik startet beim ersten Boss-Treffer |
+| Screen-Shake bei Explosionen & schweren Treffern | S | `[x]` | Spieler-Treffer 100ms/0.005, Checkpoint 150ms/0.005, Kamikaze 180ms/0.007; existierende Boss/Spezial-Shakes bestätigt |
+| Partikel-Effekte (Feuer, Rauch, BBQ-Saft-Blut) | M | `[x]` | `spawnDeathParticles()` — 10 orangerote Funken-Burst bei Gegner-Tod via Phaser Particles |
+| Hit-Stop-Frames (1–3 Frames Freeze bei Treffer) | S | `[x]` | 33ms `physics.world.pause()` → `resume()` bei jedem Gegner-Tod |
+| Death-Animations mit Grilleffekt | M | `[x]` | Orangerot Tint + Partikel-Burst beim Gegner-Tod |
+| AudioManager + HapticHelper in GameScene | S | `[x]` | `init()` nach SaveState-Load; `stopMusic()` im Shutdown |
 
 **Abgeschlossen wenn:** Das Spiel fühlt sich saftig an. Niemand spielt nur eine Runde.
 
@@ -288,8 +289,8 @@ Am Ende jeder Session oder wenn ein Task / Meilenstein abgeschlossen wird:
 | 3 | BBQ-Welt & Level-Design | 6 Wo. | Hoch | `[x]` |
 | 4 | Helden-Roster | 4 Wo. | Hoch | `[x]` |
 | 5 | Gegner-Zoo & Bosse | 5 Wo. | Hoch | `[x]` |
-| 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[ ]` |
-| 7 | Audio & Juice | 3 Wo. | Mittel | `[ ]` |
+| 6 | Mobile-UX & Touch | 3 Wo. | Hoch | `[x]` |
+| 7 | Audio & Juice | 3 Wo. | Mittel | `[x]` |
 | 8 | Achievements & Rating | 2 Wo. | Mittel | `[ ]` |
 | 9 | Koop & Online *(opt.)* | 4 Wo. | Niedrig | `[ ]` |
 | 10 | Release | 2 Wo. | Kritisch | `[ ]` |

@@ -61,6 +61,9 @@ export class TouchControls {
 	private specialDown = false;
 	private destroyed = false;
 
+	/** Alle Touch-GameObjects — werden bei resize() neu positioniert */
+	private readonly allObjects: Phaser.GameObjects.GameObject[] = [];
+
 	public readonly active: boolean;
 
 	public constructor(scene: Phaser.Scene) {
@@ -84,6 +87,8 @@ export class TouchControls {
 			.setScrollFactor(0)
 			.setDepth(201)
 			.setVisible(this.active);
+
+		this.allObjects.push(base, thumb);
 
 		this.joystick = new VirtualJoyStick(scene, {
 			x: joyX,
@@ -122,6 +127,59 @@ export class TouchControls {
 		// Jeden Frame den Input-State publizieren
 		scene.events.on("update", this.publishInput, this);
 		// Kein shutdown-Listener hier — UIScene ist verantwortlich für destroy()
+	}
+
+	/**
+	 * Muss bei Scale-Resize aufgerufen werden damit Controls neu positioniert werden.
+	 * Einfachste Strategie: alle alten GameObjects zerstoeren + neu aufbauen.
+	 */
+	public resize(): void {
+		if (!this.active || this.destroyed) {
+			return;
+		}
+		// Alle alten Objekte entfernen (Joystick-Base/Thumb destroyen sich selbst via joystick.destroy)
+		for (const obj of this.allObjects) {
+			if (obj.active) {
+				obj.destroy();
+			}
+		}
+		this.allObjects.length = 0;
+
+		const { width, height } = this.scene.scale;
+
+		const joyX = MARGIN + JOYSTICK_RADIUS;
+		const joyY = height - MARGIN - JOYSTICK_RADIUS;
+
+		const base = this.scene.add
+			.circle(joyX, joyY, JOYSTICK_RADIUS, 0xffffff, JOYSTICK_BASE_ALPHA)
+			.setScrollFactor(0)
+			.setDepth(200);
+		const thumb = this.scene.add
+			.circle(joyX, joyY, JOYSTICK_RADIUS * 0.45, 0xff8800, JOYSTICK_THUMB_ALPHA)
+			.setScrollFactor(0)
+			.setDepth(201);
+		this.allObjects.push(base, thumb);
+
+		// VirtualJoyStick Base + Thumb live austauschen
+		this.joystick.setPosition(joyX, joyY);
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-call
+		(this.joystick as unknown as { setBase: (b: Phaser.GameObjects.GameObject) => void }).setBase?.(
+			base,
+		);
+
+		this.drawDpadHints(this.scene, joyX, joyY, JOYSTICK_RADIUS);
+
+		const shootX = width - MARGIN - BTN_RADIUS;
+		const shootY = height - MARGIN - BTN_RADIUS;
+		this.makeButton(this.scene, shootX, shootY, "SHOOT", 0xff3333, (down) => {
+			this.shootDown = down;
+		});
+
+		const specialX = width - MARGIN - BTN_RADIUS;
+		const specialY = height - MARGIN - BTN_RADIUS * 3;
+		this.makeButton(this.scene, specialX, specialY, "SPEZ", 0xff8800, (down) => {
+			this.specialDown = down;
+		});
 	}
 
 	public getInput(): PlayerInput {
@@ -197,7 +255,7 @@ export class TouchControls {
 			.setDepth(200)
 			.setInteractive();
 
-		scene.add
+		const text = scene.add
 			.text(x, y, label, {
 				fontSize: "12px",
 				color: "#ffffff",
@@ -207,6 +265,8 @@ export class TouchControls {
 			.setOrigin(0.5, 0.5)
 			.setScrollFactor(0)
 			.setDepth(201);
+
+		this.allObjects.push(circle, text);
 
 		circle.on("pointerdown", () => {
 			circle.setAlpha(BTN_ALPHA_DOWN);
